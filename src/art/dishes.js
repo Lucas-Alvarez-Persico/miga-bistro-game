@@ -250,6 +250,28 @@
     [medialunas, tostado, cafe, flan, empanadas, pasta, milanesa, torta][id]();
   }
 
+  // El vapor se dibuja aparte para que también acompañe a los platos con imagen.
+  // Usa la misma escala que paint: el ancho del plato es 100.
+  function steam(c, id, time) {
+    if ((id !== 2 && id !== 5) || !Number.isFinite(time)) return;
+    c.save();
+    c.strokeStyle = '#fffdf2';
+    c.lineCap = 'round';
+    c.lineWidth = 2.6;
+    for (let i = 0; i < 2; i++) {
+      const p = (time * .45 + i * .5) % 1;
+      const left = i * 13 - 8;
+      const base = (id === 2 ? -27 : -19) - p * 11;
+      c.save();
+      c.globalAlpha *= Math.max(0, .83 * Math.sin(Math.PI * p));
+      c.beginPath();
+      c.moveTo(left, base);
+      c.bezierCurveTo(left + 6, base - 5, left - 4, base - 6, left, base - 10);
+      c.stroke();
+      c.restore();
+    }
+    c.restore();
+  }
   // Tables serve the same dishes many times per frame. Stamp the stationary
   // artwork from a transparent texture and draw only the steam in real time.
   const tiles = new Map();
@@ -279,24 +301,9 @@
       c.scale(size / 100, size / 100);
       paint(c, id);
     }
-    if ((id === 2 || id === 5) && Number.isFinite(time)) {
-      c.strokeStyle = '#fffdf2';
-      c.lineCap = 'round';
-      c.lineWidth = 2.6;
-      for (let i = 0; i < 2; i++) {
-        const p = (time * .45 + i * .5) % 1;
-        const left = i * 13 - 8;
-        const base = (id === 2 ? -27 : -19) - p * 11;
-        c.save();
-        c.globalAlpha *= Math.max(0, .83 * Math.sin(Math.PI * p));
-        c.beginPath();
-        c.moveTo(left, base);
-        c.bezierCurveTo(left + 6, base - 5, left - 4, base - 6, left, base - 10);
-        c.stroke();
-        c.restore();
-      }
-    }
+    steam(c, id, time);
     c.restore();
   }
   window.drawDish = drawDish;
+  window.drawSteam = steam;
 })();

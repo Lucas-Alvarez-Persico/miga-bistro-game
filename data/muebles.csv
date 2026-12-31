@@ -1,74 +1,73 @@
 ﻿id;nombre;grupo;precio;nivel;alfombra;puntos;descripcion;sprite;tipo
-table;Mesa;Muebles;400;1;0;2;Orientá una silla hacia la mesa y dejá paso para el mozo.;builtin:table;furniture
-chair;Silla;Muebles;85;1;0;1;Los clientes necesitan llegar desde la puerta hasta la silla.;builtin:chair;furniture
-hob;Cocina;Muebles;500;1;0;1;La única del local. Dejá lugar delante para el mozo y detrás para el chef.;builtin:hob;furniture
-counter;Mostrador;Muebles;150;1;0;1;Un módulo de madera para armar tu barra a medida.;builtin:counter;furniture
-till;Caja;Muebles;650;2;0;2;El primer cajón guarda el cambio y el segundo, los caramelos.;builtin:till;furniture
-pastry;Vitrina;Muebles;950;2;0;3;Dos estantes de vidrio para tentar a quienes pasan por la barra.;builtin:pastry;furniture
-coffee;Cafetera;Muebles;1800;3;0;3;Cafetera roja de dos grupos con las tazas listas arriba.;builtin:coffee;furniture
-helecho;Helecho;Jardín;40;1;0;4;Un rincón de sombra para que las hojas se estiren.;builtin:helecho;decor
-flores;Margaritas;Jardín;55;1;0;5;Un puñado de flores recién cortadas en la vereda.;builtin:flores;decor
-cactus;Cactus del norte;Jardín;65;1;0;5;Vino del norte en el bolsillo de una mochila.;builtin:cactus;decor
-limon;Limonero;Jardín;330;2;0;10;De acá sale la ralladura de los budines del domingo.;builtin:limon;decor
-bonsai;Bonsái de piedra;Jardín;850;3;0;14;El árbol más viejo del barrio cabe en una maceta.;builtin:bonsai;decor
-bambu;Jardín zen;Jardín;9600;4;0;20;Un biombo verde para separar dos mesas.;builtin:bambu;decor
-jacaranda;Jacarandá;Jardín;104400;5;0;26;En noviembre tiñe la cuadra de violeta.;builtin:jacaranda;decor
-pergola;Arco de rosas;Jardín;840000;6;0;32;Dos rosales se cruzan sobre la entrada del patio.;builtin:pergola;decor
-pie;Lámpara de pie;Luces;95;1;0;6;Luz cálida para la mesa de quienes se quedan leyendo.;builtin:pie;decor
-vela;Vela de lavanda;Luces;48;1;0;5;Cera perfumada para las últimas mesas de la noche.;builtin:vela;decor
-hongo;Hongo de cuento;Luces;190;1;0;8;Una lamparita escondida bajo un sombrero de lunares.;builtin:hongo;decor
-farol;Farol de vereda;Luces;430;2;0;10;Como el de la esquina donde se espera el último bondi.;builtin:farol;decor
-papel;Farol de papel;Luces;1250;3;0;14;Papel plegado a mano para suavizar la luz.;builtin:papel;decor
-luna;Media luna;Luces;14400;4;0;20;Una luna chiquita que nunca cambia de fase.;builtin:luna;decor
-neon;Neón de gatito;Luces;88800;5;0;26;Dos orejas luminosas se ven desde la otra vereda.;builtin:neon;decor
-cristal;Constelación;Luces;10440000;8;0;50;Destellos de cristal para cenar bajo las estrellas.;builtin:cristal;decor
-pizarra;Pizarra del día;Rincones;55;1;0;5;Alguien se llevó la tiza para dibujar una rayuela.;builtin:pizarra;decor
-puf;Puf tejido;Rincones;70;1;0;5;Tejido con los retazos del taller de al lado.;builtin:puf;decor
-biombo;Biombo de junco;Rincones;95;1;0;6;Separá el salón sin quitarle la luz de la tarde.;builtin:biombo;decor
-sillon;Sillón de terciopelo;Rincones;470;2;0;10;El rincón preferido de los que llegan con un libro.;builtin:sillon;decor
-biblioteca;Biblioteca;Rincones;980;3;0;14;Novelas prestadas, recetarios y una guía del barrio.;builtin:biblioteca;decor
-baul;Baúl de viaje;Rincones;13600;4;0;20;Todavía tiene las etiquetas de su último viaje.;builtin:baul;decor
-chimenea;Hogar a leña;Rincones;118800;5;0;26;Leños encendidos para las tardes de lluvia.;builtin:chimenea;decor
-piano;Piano de tango;Rincones;3240000;7;0;40;En la tapa quedan las marcas de dos tazas de café.;builtin:piano;decor
-baldosa;Mosaico floral;Pisos;25;1;1;1;Una flor de cerámica para combinar con otras baldosas.;builtin:baldosa;decor
-tablas;Pinotea;Pisos;30;1;1;1;Tablones recuperados de una vieja casa chorizo.;builtin:tablas;decor
-damero;Damero;Pisos;35;1;1;1;Alterná las casillas para dibujar un tablero en el piso.;builtin:damero;decor
-sandia;Picnic;Pisos;85;1;1;1;Un retazo de mantel para armar un picnic adentro.;builtin:sandia;decor
-felpudo;Bienvenida;Pisos;175;1;1;1;Para secar las patitas antes de entrar.;builtin:felpudo;decor
-estepa;Telar del sur;Pisos;360;2;1;1;Un tejido del sur con los colores de la tierra.;builtin:estepa;decor
-estanque;Estanque;Pisos;940;3;1;2;Un pequeño espejo de agua a ras del suelo.;builtin:estanque;decor
-sol;Sol porteño;Pisos;11200;4;1;2;Un sol de mosaico para el centro del salón.;builtin:sol;decor
-rosas;Rosal;Pisos;74400;5;1;2;Pétalos tejidos para un rincón romántico.;builtin:rosas;decor
-estrellas;Vía Láctea;Pisos;555000;6;1;3;Un pedacito de cielo entre las mesas.;builtin:estrellas;decor
-vitrales;Vitral marino;Pisos;2460000;7;1;3;Un mosaico que recuerda los colores del mar.;builtin:vitrales;decor
-reina;Pasarela real;Pisos;11760000;8;1;3;Uní varias piezas para marcar el camino a la mejor mesa.;builtin:reina;decor
-baguette;Pan de la casa;Café;60;1;0;5;La primera tanda de pan todavía está tibia.;builtin:baguette;decor
-vajilla;Loza pintada;Café;75;1;0;5;Platos y tazas que nunca vinieron en el mismo juego.;builtin:vajilla;decor
-frutas;Fruta fresca;Café;140;1;0;7;Una selección de la verdulería de la esquina.;builtin:frutas;decor
-alacena;Alacena de campo;Café;390;2;0;10;En el estante de arriba se esconden las galletitas.;builtin:alacena;decor
-vitrina;Vitrina dulce;Café;1500;3;0;14;Vidrio bien limpio para mirar de cerca cada postre.;builtin:vitrina;decor
-espresso;Máquina italiana;Café;17200;4;0;20;La vieja máquina de café de la familia.;builtin:espresso;decor
-carrito;Carrito de helados;Café;144000;5;0;26;Nadie se decide entre limón y dulce de leche.;builtin:carrito;decor
-pochoclo;Pochoclera;Café;4500000;7;0;40;Un recuerdo de las funciones de cine de los sábados.;builtin:pochoclo;decor
-mate;Mate y termo;Barrio;50;1;0;5;Listo para compartir cuando termina el turno.;builtin:mate;decor
-radio;Radio de la abuela;Barrio;165;1;0;8;Tiene el dial clavado en la transmisión del partido.;builtin:radio;decor
-buzon;Buzón rojo;Barrio;370;2;0;10;Guarda postales que llegaron de todos los barrios.;builtin:buzon;decor
-guitarra;Guitarra criolla;Barrio;810;3;0;14;Siempre queda una cuerda por afinar antes de la peña.;builtin:guitarra;decor
-gramofono;Gramófono;Barrio;11400;4;0;20;Una bocina de bronce rescatada de la feria.;builtin:gramofono;decor
-caminito;Casitas de Caminito;Barrio;141600;5;0;26;Fachadas de chapa pintadas con los colores de La Boca.;builtin:caminito;decor
-bondi;Colectivo de colección;Barrio;786000;6;0;32;Una vuelta al barrio en un colectivo de juguete.;builtin:bondi;decor
-obelisco;Obelisco en miniatura;Barrio;14280000;8;0;50;Un pedacito de la avenida más ancha de la ciudad.;builtin:obelisco;decor
-lana;Canasta de ovillos;Tesoros;45;1;0;5;La mitad de los ovillos ya terminó debajo de la mesa.;builtin:lana;decor
-cama;Siesta de domingo;Tesoros;110;1;0;6;Un almohadón reservado para la siesta después del almuerzo.;builtin:cama;decor
-pecera;Pez dorado;Tesoros;410;2;0;10;El vecino más silencioso del bistró.;builtin:pecera;decor
-rascador;Árbol de gatos;Tesoros;1300;3;0;14;Un mirador alto para vigilar la puerta de entrada.;builtin:rascador;decor
-gato-cobre;Gatito de cobre;Suerte;600;2;0;0;Saluda con la patita y acerca a los primeros curiosos.;builtin:gato-cobre;decor
-suerte;Gatito de plata;Suerte;15200;4;0;0;Dicen que su brillo se ve desde la otra cuadra.;builtin:suerte;decor
-gato-oro;Gatito de oro;Suerte;900000;6;0;0;Cada saludo suyo trae a alguien nuevo a la puerta.;builtin:gato-oro;decor
-gato-diamante;Gatito de diamante;Suerte;6000000;8;0;0;La joya del barrio. Nadie pasa sin entrar a mirarlo.;builtin:gato-diamante;decor
-fuente;Fuente del patio;Tesoros;162000;5;0;26;Agua fresca para las tardes de verano.;builtin:fuente;decor
-acuario;Acuario tropical;Tesoros;1050000;6;0;32;Un cardumen de colores cruza el salón sin mojar el piso.;builtin:acuario;decor
-trofeo;Copa de la ciudad;Tesoros;13200000;8;0;50;La copa del concurso de cocina de los ocho barrios.;builtin:trofeo;decor
+table;Mesa;Muebles;400;1;0;2;Orientá una silla hacia la mesa y dejá paso para el mozo.;assets/sprites/muebles/mesa.png;furniture
+chair;Silla;Muebles;85;1;0;1;Los clientes necesitan llegar desde la puerta hasta la silla.;assets/sprites/muebles/silla.png;furniture
+counter;Mostrador;Muebles;150;1;0;1;Un módulo de madera para armar tu barra a medida.;assets/sprites/muebles/mostrador.png;furniture
+till;Caja;Muebles;650;2;0;2;El primer cajón guarda el cambio y el segundo, los caramelos.;assets/sprites/muebles/caja.png;furniture
+pastry;Vitrina;Muebles;950;2;0;3;Dos estantes de vidrio para tentar a quienes pasan por la barra.;assets/sprites/muebles/vitrina.png;furniture
+coffee;Cafetera;Muebles;1800;3;0;3;Cafetera roja de dos grupos con las tazas listas arriba.;assets/sprites/muebles/cafetera.png;furniture
+helecho;Helecho;Jardín;40;1;0;4;Un rincón de sombra para que las hojas se estiren.;assets/sprites/adornos/helecho.png;decor
+flores;Margaritas;Jardín;55;1;0;5;Un puñado de flores recién cortadas en la vereda.;assets/sprites/adornos/flores.png;decor
+cactus;Cactus del norte;Jardín;65;1;0;5;Vino del norte en el bolsillo de una mochila.;assets/sprites/adornos/cactus.png;decor
+limon;Limonero;Jardín;330;2;0;10;De acá sale la ralladura de los budines del domingo.;assets/sprites/adornos/limon.png;decor
+bonsai;Bonsái de piedra;Jardín;850;3;0;14;El árbol más viejo del barrio cabe en una maceta.;assets/sprites/adornos/bonsai.png;decor
+bambu;Jardín zen;Jardín;9600;4;0;20;Un biombo verde para separar dos mesas.;assets/sprites/adornos/bambu.png;decor
+jacaranda;Jacarandá;Jardín;104400;5;0;26;En noviembre tiñe la cuadra de violeta.;assets/sprites/adornos/jacaranda.png;decor
+pergola;Arco de rosas;Jardín;840000;6;0;32;Dos rosales se cruzan sobre la entrada del patio.;assets/sprites/adornos/pergola.png;decor
+pie;Lámpara de pie;Luces;95;1;0;6;Luz cálida para la mesa de quienes se quedan leyendo.;assets/sprites/adornos/pie.png;decor
+vela;Vela de lavanda;Luces;48;1;0;5;Cera perfumada para las últimas mesas de la noche.;assets/sprites/adornos/vela.png;decor
+hongo;Hongo de cuento;Luces;190;1;0;8;Una lamparita escondida bajo un sombrero de lunares.;assets/sprites/adornos/hongo.png;decor
+farol;Farol de vereda;Luces;430;2;0;10;Como el de la esquina donde se espera el último bondi.;assets/sprites/adornos/farol.png;decor
+papel;Farol de papel;Luces;1250;3;0;14;Papel plegado a mano para suavizar la luz.;assets/sprites/adornos/papel.png;decor
+luna;Media luna;Luces;14400;4;0;20;Una luna chiquita que nunca cambia de fase.;assets/sprites/adornos/luna.png;decor
+neon;Neón de gatito;Luces;88800;5;0;26;Dos orejas luminosas se ven desde la otra vereda.;assets/sprites/adornos/neon.png;decor
+cristal;Constelación;Luces;10440000;8;0;50;Destellos de cristal para cenar bajo las estrellas.;assets/sprites/adornos/cristal.png;decor
+pizarra;Pizarra del día;Rincones;55;1;0;5;Alguien se llevó la tiza para dibujar una rayuela.;assets/sprites/adornos/pizarra.png;decor
+puf;Puf tejido;Rincones;70;1;0;5;Tejido con los retazos del taller de al lado.;assets/sprites/adornos/puf.png;decor
+biombo;Biombo de junco;Rincones;95;1;0;6;Separá el salón sin quitarle la luz de la tarde.;assets/sprites/adornos/biombo.png;decor
+sillon;Sillón de terciopelo;Rincones;470;2;0;10;El rincón preferido de los que llegan con un libro.;assets/sprites/adornos/sillon.png;decor
+biblioteca;Biblioteca;Rincones;980;3;0;14;Novelas prestadas, recetarios y una guía del barrio.;assets/sprites/adornos/biblioteca.png;decor
+baul;Baúl de viaje;Rincones;13600;4;0;20;Todavía tiene las etiquetas de su último viaje.;assets/sprites/adornos/baul.png;decor
+chimenea;Hogar a leña;Rincones;118800;5;0;26;Leños encendidos para las tardes de lluvia.;assets/sprites/adornos/chimenea.png;decor
+piano;Piano de tango;Rincones;3240000;7;0;40;En la tapa quedan las marcas de dos tazas de café.;assets/sprites/adornos/piano.png;decor
+baldosa;Mosaico floral;Pisos;25;1;1;1;Una flor de cerámica para combinar con otras baldosas.;assets/sprites/alfombras/baldosa.png;decor
+tablas;Pinotea;Pisos;30;1;1;1;Tablones recuperados de una vieja casa chorizo.;assets/sprites/alfombras/tablas.png;decor
+damero;Damero;Pisos;35;1;1;1;Alterná las casillas para dibujar un tablero en el piso.;assets/sprites/alfombras/damero.png;decor
+sandia;Picnic;Pisos;85;1;1;1;Un retazo de mantel para armar un picnic adentro.;assets/sprites/alfombras/sandia.png;decor
+felpudo;Bienvenida;Pisos;175;1;1;1;Para secar las patitas antes de entrar.;assets/sprites/alfombras/felpudo.png;decor
+estepa;Telar del sur;Pisos;360;2;1;1;Un tejido del sur con los colores de la tierra.;assets/sprites/alfombras/estepa.png;decor
+estanque;Estanque;Pisos;940;3;1;2;Un pequeño espejo de agua a ras del suelo.;assets/sprites/alfombras/estanque.png;decor
+sol;Sol porteño;Pisos;11200;4;1;2;Un sol de mosaico para el centro del salón.;assets/sprites/alfombras/sol.png;decor
+rosas;Rosal;Pisos;74400;5;1;2;Pétalos tejidos para un rincón romántico.;assets/sprites/alfombras/rosas.png;decor
+estrellas;Vía Láctea;Pisos;555000;6;1;3;Un pedacito de cielo entre las mesas.;assets/sprites/alfombras/estrellas.png;decor
+vitrales;Vitral marino;Pisos;2460000;7;1;3;Un mosaico que recuerda los colores del mar.;assets/sprites/alfombras/vitrales.png;decor
+reina;Pasarela real;Pisos;11760000;8;1;3;Uní varias piezas para marcar el camino a la mejor mesa.;assets/sprites/alfombras/reina.png;decor
+baguette;Pan de la casa;Café;60;1;0;5;La primera tanda de pan todavía está tibia.;assets/sprites/adornos/baguette.png;decor
+vajilla;Loza pintada;Café;75;1;0;5;Platos y tazas que nunca vinieron en el mismo juego.;assets/sprites/adornos/vajilla.png;decor
+frutas;Fruta fresca;Café;140;1;0;7;Una selección de la verdulería de la esquina.;assets/sprites/adornos/frutas.png;decor
+alacena;Alacena de campo;Café;390;2;0;10;En el estante de arriba se esconden las galletitas.;assets/sprites/adornos/alacena.png;decor
+vitrina;Vitrina dulce;Café;1500;3;0;14;Vidrio bien limpio para mirar de cerca cada postre.;assets/sprites/adornos/vitrina.png;decor
+espresso;Máquina italiana;Café;17200;4;0;20;La vieja máquina de café de la familia.;assets/sprites/adornos/espresso.png;decor
+carrito;Carrito de helados;Café;144000;5;0;26;Nadie se decide entre limón y dulce de leche.;assets/sprites/adornos/carrito.png;decor
+pochoclo;Pochoclera;Café;4500000;7;0;40;Un recuerdo de las funciones de cine de los sábados.;assets/sprites/adornos/pochoclo.png;decor
+mate;Mate y termo;Barrio;50;1;0;5;Listo para compartir cuando termina el turno.;assets/sprites/adornos/mate.png;decor
+radio;Radio de la abuela;Barrio;165;1;0;8;Tiene el dial clavado en la transmisión del partido.;assets/sprites/adornos/radio.png;decor
+buzon;Buzón rojo;Barrio;370;2;0;10;Guarda postales que llegaron de todos los barrios.;assets/sprites/adornos/buzon.png;decor
+guitarra;Guitarra criolla;Barrio;810;3;0;14;Siempre queda una cuerda por afinar antes de la peña.;assets/sprites/adornos/guitarra.png;decor
+gramofono;Gramófono;Barrio;11400;4;0;20;Una bocina de bronce rescatada de la feria.;assets/sprites/adornos/gramofono.png;decor
+caminito;Casitas de Caminito;Barrio;141600;5;0;26;Fachadas de chapa pintadas con los colores de La Boca.;assets/sprites/adornos/caminito.png;decor
+bondi;Colectivo de colección;Barrio;786000;6;0;32;Una vuelta al barrio en un colectivo de juguete.;assets/sprites/adornos/bondi.png;decor
+obelisco;Obelisco en miniatura;Barrio;14280000;8;0;50;Un pedacito de la avenida más ancha de la ciudad.;assets/sprites/adornos/obelisco.png;decor
+lana;Canasta de ovillos;Tesoros;45;1;0;5;La mitad de los ovillos ya terminó debajo de la mesa.;assets/sprites/adornos/lana.png;decor
+cama;Siesta de domingo;Tesoros;110;1;0;6;Un almohadón reservado para la siesta después del almuerzo.;assets/sprites/adornos/cama.png;decor
+pecera;Pez dorado;Tesoros;410;2;0;10;El vecino más silencioso del bistró.;assets/sprites/adornos/pecera.png;decor
+rascador;Árbol de gatos;Tesoros;1300;3;0;14;Un mirador alto para vigilar la puerta de entrada.;assets/sprites/adornos/rascador.png;decor
+gato-cobre;Gatito de cobre;Suerte;600;2;0;0;Saluda con la patita y acerca a los primeros curiosos.;assets/sprites/adornos/gato-cobre.png;decor
+suerte;Gatito de plata;Suerte;15200;4;0;0;Dicen que su brillo se ve desde la otra cuadra.;assets/sprites/adornos/suerte.png;decor
+gato-oro;Gatito de oro;Suerte;900000;6;0;0;Cada saludo suyo trae a alguien nuevo a la puerta.;assets/sprites/adornos/gato-oro.png;decor
+gato-diamante;Gatito de diamante;Suerte;6000000;8;0;0;La joya del barrio. Nadie pasa sin entrar a mirarlo.;assets/sprites/adornos/gato-diamante.png;decor
+fuente;Fuente del patio;Tesoros;162000;5;0;26;Agua fresca para las tardes de verano.;assets/sprites/adornos/fuente.png;decor
+acuario;Acuario tropical;Tesoros;1050000;6;0;32;Un cardumen de colores cruza el salón sin mojar el piso.;assets/sprites/adornos/acuario.png;decor
+trofeo;Copa de la ciudad;Tesoros;13200000;8;0;50;La copa del concurso de cocina de los ocho barrios.;assets/sprites/adornos/trofeo.png;decor
 floor0;Madera;Ambiente;0;1;0;0;El piso de madera original del local.;builtin:floor0;finish
 floor1;Mosaico;Ambiente;2300;3;0;19;Baldosas de crema y terracota en todo el salón.;builtin:floor1;finish
 floor2;Huellas;Ambiente;2040000;6;0;44;Patitas claras sobre un damero verde menta.;builtin:floor2;finish

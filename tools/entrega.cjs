@@ -68,7 +68,7 @@ function prepare(args) {
     ]);
     pack(files[0],root,[
       '.gitignore','Actualizar y jugar.cmd','Preparar entrega.cmd','Miga.code-workspace','package.json',
-      'README.md','build.cjs','index.html','src','assets','audio','data','desktop','fonts','generated',
+      'README.md','DESIGN.md','build.cjs','index.html','src','assets','audio','data','desktop','fonts','generated',
       'tests','tools',...fs.existsSync('dist/Referencias')?['dist/Referencias']:[],
       'Vista-previa.png','Editor.png','Visitas.png'
     ]);

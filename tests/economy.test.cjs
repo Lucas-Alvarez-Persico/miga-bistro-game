@@ -71,40 +71,48 @@ test('Llenar el salón con copias da la misma fama que una sola unidad', () => {
   assert.equal(MigaInventory.fame(lamps(60)), one);
 });
 
-test('Cada gatito de la suerte se abre en su nivel, es único y solo cuenta el mejor colocado', () => {
+test('Cada gatito de la suerte se compra en orden y reemplaza al anterior', () => {
   const cats = [['gato-cobre', 2], ['suerte', 4], ['gato-oro', 6], ['gato-diamante', 8]];
   const { luck } = globalThis.MigaBalance;
   const game = new Game({ ...fresh(), cash: 1_000_000_000 });
-  let layout = game.s.layout, previous = 1;
-  for (const [i, [id, level]] of cats.entries()) {
+  const layout = structuredClone(game.s.layout);
+  let previous = 1;
+  for (const [id, level] of cats) {
     game.s.xp = levels[level - 1] - 1;
     assert.equal(game.purchase(id), false);
     game.s.xp++;
     assert.ok(game.purchase(id));
     assert.equal(game.purchase(id), false);
-    assert.equal(game.arrivals, previous);
-    layout = [...layout, MigaLayout.make(id, 0, 1 + i)];
-    assert.ok(game.remodel({ ...game.s, layout }));
+    // Va solo a la barra: no ocupa una baldosa ni se puede colocar en el salón.
+    assert.deepEqual(game.s.layout, layout);
+    assert.equal(game.remodel({ ...game.s, layout: [...layout, MigaLayout.make(id, 0, 1)] }), false);
     assert.equal(game.fame, 1);
     assert.equal(game.arrivals, luck[id]);
     assert.ok(luck[id] > previous);
+    assert.equal(MigaInventory.lucky(game.s.stock), id);
     previous = luck[id];
   }
+  const skip = new Game({ ...fresh(), xp: levels.at(-1), cash: 1_000_000_000 });
+  for (const [id] of cats.slice(1)) assert.equal(skip.purchase(id), false);
+  // Una partida anterior puede tener el de plata sin el de cobre.
+  skip.s.stock.suerte = 1;
+  assert.equal(skip.purchase('gato-cobre'), false);
+  assert.equal(skip.purchase('gato-diamante'), false);
+  assert.ok(skip.purchase('gato-oro'));
 });
 
 test('Un mejor ritmo de llegada atiende más clientes en el mismo tiempo', t => {
   t.mock.method(Math, 'random', () => .5);
-  const served = extra => {
+  const served = cats => {
     const s = fresh();
-    s.layout = s.layout.concat(extra);
-    s.stock = { ...MigaInventory.placed(s) };
+    Object.assign(s.stock, cats);
     const game = new Game(s);
     const rate = game.rate();
     for (let i = 0; i < 18000; i++) game.tick(.1);
     return [game.s.served, rate];
   };
-  const [base, rate] = served([]);
-  const [lucky, better] = served([MigaLayout.make('gato-diamante', 0, 1)]);
+  const [base, rate] = served({});
+  const [lucky, better] = served({ 'gato-diamante': 1 });
   assert.ok(lucky > base * 1.1, `${lucky} contra ${base}`);
   assert.ok(better > rate);
 });
@@ -119,9 +127,11 @@ test('Las partidas anteriores conservan el nivel, el avance y todos sus gatos de
   for (const [i, best] of old.entries()) {
     const s = parseSave(save(best));
     assert.equal(s.xp, levels[i]);
-    assert.equal(s.version, 4);
+    assert.equal(s.version, 5);
     assert.ok(new Game(s).auto);
     assert.equal(s.stock.suerte, 3);
+    assert.ok(!s.layout.some(p => p.k === 'suerte'));
+    assert.equal(s.layout.length, fresh().layout.length);
     assert.equal(new Game(s).arrivals, globalThis.MigaBalance.luck.suerte);
     if (i) assert.equal(new Game(parseSave(save(best - 1))).level, i);
   }

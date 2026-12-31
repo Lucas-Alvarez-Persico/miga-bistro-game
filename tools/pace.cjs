@@ -40,7 +40,7 @@ const additions = [[6,4,3], [3,3,1], [7,2,3], [7,5,3], [4,6,2], [9,0,1]].map(([u
 });
 const finalPlan = L.plan([...fresh().layout, ...additions.flat()]);
 assert.ok(!finalPlan.error && !finalPlan.problems.length, 'Revisá el plano de referencia');
-const passages = new Set([...finalPlan.solids.keys(), L.key(finalPlan.chef), L.key(finalPlan.pickup)]);
+const passages = new Set([...finalPlan.solids.keys(), L.key(finalPlan.pickup)]);
 for (const seat of finalPlan.live) {
   for (const [u,v] of [...seat.path, ...seat.guestPath.slice(1)]) {
     passages.add(L.key({u:Math.floor(u), v:Math.floor(v)}));
@@ -53,7 +53,7 @@ const cells = [];
 for (let u = 0; u < bounds; u++) for (let v = 0; v < bounds; v++) cells.push({u,v});
 
 function nextDecor(game) {
-  const {s} = game, fame = I.fame(s), luck = I.luck(s);
+  const {s} = game, fame = I.fame(s), luck = I.luck(s.stock);
   // La pieza más barata que hoy suma fama o mejora la suerte.
   return decor.find(i => {
     if (i.level > game.level || s.stock[i.id]) return false;
@@ -65,6 +65,8 @@ function nextDecor(game) {
 }
 
 function place(game, item) {
+  // Los gatitos de la suerte van solos a la barra.
+  if (L.lucky(item.id)) return game.purchase(item.id);
   const draft = {...game.s};
   if (item.kind === 'finish') {
     draft[item.id.slice(0,-1)] = Number(item.id.slice(-1));
@@ -103,7 +105,7 @@ function shop(game) {
       }
     });
     if (!saving) {
-      for (const key of ['help','plots','jar','run','cook']) {
+      for (const key of ['help','plots','jar','run','cook','dough','oven','coffee']) {
         if (!game.missing(key) && game.required(key) <= game.level) offer(game.cost(key), () => game.buy(key));
       }
       const pair = additions[s.stock.table - 2];

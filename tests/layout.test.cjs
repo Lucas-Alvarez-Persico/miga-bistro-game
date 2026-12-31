@@ -12,9 +12,9 @@ const I = globalThis.MigaInventory;
 const { make, center } = L;
 const table = (u, v, n = 0) => ({ ...make('table', u, v), n });
 const cell = ({ u, v }) => [Math.floor(u), Math.floor(v)];
-const single = (kitchen = make('hob', 5, 2)) => [
-  kitchen, table(5, 7), make('chair', 5, 8, 2)
-];
+const single = () => [table(5, 7), make('chair', 5, 8, 2)];
+// El salón inicial de las versiones con isla de despacho.
+const island = () => [make('hob', 5, 2), make('counter', 4, 2), make('counter', 6, 2, 0, 2), ...L.initial()];
 const draft = (game, layout) => ({ ...game.s, layout });
 
 beforeEach(t => {
@@ -49,7 +49,6 @@ test('El local inicial tiene dos mesas listas y todos sus objetos forman parte d
   assert.deepEqual({ ...s.stock }, { ...I.placed(s) });
   assert.equal(s.stock.table, 2);
   assert.equal(s.stock.chair, 2);
-  assert.equal(s.stock.hob, 1);
   assert.equal(s.plots, 0);
   assert.ok(I.canPlace(s, s.stock, s.plots));
   assert.equal(L.plan(s.layout).live.length, 2);
@@ -77,7 +76,7 @@ test('Cada ampliación habilita 16 casillas con rutas reales y persiste sin rega
   const [, costs, required] = upgrades.plots;
   const cells = new Set();
   for (const [i, [u, v]] of L.extensions.entries()) {
-    const layout = [make('hob', 5, 2), table(u + 2, v + 1), make('chair', u + 2, v + 2, 2)];
+    const layout = [table(u + 2, v + 1), make('chair', u + 2, v + 2, 2)];
     const before = game.s.cash;
     game.s.xp = levels[required[i] - 2];
     assert.equal(game.buy('plots'), false);
@@ -111,21 +110,55 @@ test('Cada ampliación habilita 16 casillas con rutas reales y persiste sin rega
   assert.equal(parseSave(JSON.stringify({ ...game.s, plots: 4 })), null);
 });
 
-test('Girar la cocina cambia la baldosa de despacho y la del chef en las cuatro orientaciones', () => {
+test('El mozo retira contra la cocina y usa el lugar libre más cercano que llega a las mesas', () => {
+  const at = extra => L.plan([...single(), ...extra]);
+  const wall = cells => cells.map(u => make('counter', u, 0));
+  assert.deepEqual(at([]).pickup, { u: 5, v: 0 });
+  assert.deepEqual(at(wall([5])).pickup, { u: 4, v: 0 });
+  assert.deepEqual(at(wall([4, 5, 6])).pickup, { u: 3, v: 0 });
+  // El lugar central está libre, pero encerrado.
+  assert.deepEqual(at([...wall([4, 6]), make('counter', 5, 1)]).pickup, { u: 3, v: 0 });
+  const full = at(wall([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+  assert.equal(full.pickup, null);
+  assert.match(full.error, /cocina/);
   const game = new Game();
-  for (let r = 0; r < 4; r++) {
-    const hob = make('hob', 3, 3, r);
-    assert.ok(game.remodel(draft(game, single(hob))));
-    assert.deepEqual(game.plan.pickup, L.step(hob, r));
-    assert.deepEqual(game.plan.chef, L.step(hob, (r + 2) % 4));
-    assert.deepEqual(cell(game.staff[0]), [game.plan.pickup.u, game.plan.pickup.v]);
-  }
+  assert.ok(game.remodel(draft(game, single())));
+  assert.deepEqual(cell(game.staff[0]), [5, 0]);
+});
+
+test('Las partidas con isla la guardan en el inventario y conservan mesas, caja y respaldo', () => {
+  const { key: slot } = Miga;
+  const raw = (layout, extra = {}) => {
+    const s = { ...fresh(), version: 4, cash: 777, layout, ...extra };
+    return JSON.stringify({ ...s, stock: { ...I.placed(s) } });
+  };
+  const old = raw(island());
+  localStorage.setItem(slot, old);
+  const game = new Game();
+  assert.equal(game.s.version, 5);
+  assert.equal(game.s.cash, 777);
+  assert.deepEqual(game.s.layout, L.initial());
+  assert.equal(game.s.stock.hob, undefined);
+  assert.equal(game.s.stock.counter, 2);
+  assert.equal(game.seats.length, 2);
+  assert.equal(localStorage.getItem(slot + '-respaldo'), old);
+  until(game, () => game.s.served > 0);
+  assert.ok(game.save());
+  assert.deepEqual(new Game().s.layout, game.s.layout);
+  // Con toda la pared ocupada se guarda un solo mueble y el resto queda en su lugar.
+  const wall = Array.from({ length: 10 }, (_, u) => make('counter', u, 0));
+  const full = parseSave(raw([...island(), ...wall]));
+  assert.equal(full.layout.length, L.initial().length + 9);
+  assert.equal(full.stock.counter, 12);
+  assert.deepEqual(L.plan(full.layout).pickup, { u: 5, v: 0 });
+  assert.equal(parseSave(raw([...island(), make('hob', 8, 8)])), null);
+  assert.equal(parseSave(raw(island(), { version: 5 })), null);
 });
 
 test('Un obstáculo obliga a dar un rodeo y una alfombra admite tránsito y muebles encima', () => {
   const direct = L.plan(single());
   const detour = L.plan([...single(), make('helecho', 5, 4)]);
-  assert.equal(direct.distance, 3);
+  assert.equal(direct.distance, 6);
   assert.equal(detour.distance, direct.distance + 2);
   const rug = [...L.catalog.values()].find(item => item.rug);
   const decorated = [...single(), make(rug.id, 5, 4), make(rug.id, 5, 7)];
@@ -186,8 +219,8 @@ test('Los comensales salen por la puerta y el siguiente ocupa la silla tras reco
 test('Una mesa sin silla, mal orientada o aislada no recibe pedidos y las demás siguen funcionando', () => {
   const base = single();
   for (const layout of [
-    base.slice(0, 2),
-    [...base.slice(0, 2), make('chair', 5, 8, 0)],
+    base.slice(0, 1),
+    [...base.slice(0, 1), make('chair', 5, 8, 0)],
     [...base, make('counter', 5, 9), make('counter', 4, 8), make('counter', 6, 8)],
     [...base, make('counter', 5, 6), make('counter', 4, 7), make('counter', 6, 7)]
   ]) {
@@ -201,7 +234,7 @@ test('Una mesa sin silla, mal orientada o aislada no recibe pedidos y las demás
   }
 });
 
-test('Acercar la cocina mejora el tiempo real, la estimación y el ingreso por ausencia', t => {
+test('Acercar la mesa a la cocina mejora el tiempo real, la estimación y el ingreso por ausencia', t => {
   t.mock.method(Math, 'random', () => .5);
   function measure(layout, express = false) {
     const game = new Game({ ...fresh(), layout });
@@ -216,9 +249,9 @@ test('Acercar la cocina mejora el tiempo real, la estimación y el ingreso por a
     game.resume(3_600);
     return { delivery, served: game.s.served, metrics, rate: game.rate(), offline: game.offline };
   }
-  const far = single(make('hob', 0, 1));
+  const far = single();
   const long = measure(far);
-  const close = measure(single(make('hob', 5, 5)));
+  const close = measure([table(5, 2), make('chair', 5, 3, 2)]);
   assert.ok(close.delivery < long.delivery);
   assert.ok(close.served > long.served);
   assert.ok(close.metrics.roundTrip < long.metrics.roundTrip);
@@ -236,13 +269,13 @@ test('Una edición durante una entrega conserva el pedido de la mesa y su propin
   });
   until(game, () => game.seats[0].phase === 'carry');
   const { ticket, dish } = game.seats[0];
-  const moved = [make('hob', 3, 6, 1), table(6, 6), make('chair', 6, 5)];
+  const moved = [table(6, 6), make('chair', 6, 5)];
   assert.ok(game.remodel(draft(game, moved)));
   const seat = game.seats[0];
   assert.equal(seat.ticket, ticket);
   assert.equal(seat.dish, dish);
   assert.equal(seat.tip, 29);
-  assert.deepEqual([seat.cat.u, seat.cat.v], center(moved[2]));
+  assert.deepEqual([seat.cat.u, seat.cat.v], center(moved[1]));
   const restored = new Game();
   assert.deepEqual(restored.s.layout, moved);
   assert.equal(restored.seats[0].tip, 29);
@@ -270,11 +303,11 @@ test('Los planos inválidos no reemplazan el local, no cobran ni se pueden impor
   const previous = JSON.stringify(game.s);
   const base = single();
   for (const bad of [
-    ...[make('hob', 1, 1), make('counter', 5, 1), make('counter', 5, 3), make('counter', 5, 7),
+    ...[make('hob', 1, 1), make('counter', 5, 7),
       make('counter', 10, 7), make('counter', .5, 7), make('chair', 1, 4, 4), make('chair', 1, 4, 1, 3),
       make('counter', L.door.u, L.door.v), make('inventado', 8, 3), table(2, 1), table(2, 1, 4)]
       .map(piece => [...base, piece]),
-    base.slice(1), single(make('hob', 8, 0))
+    base.slice(1), [], [...base, ...Array.from({ length: 10 }, (_, u) => make('counter', u, 0))]
   ]) {
     assert.equal(game.remodel(draft(game, bad)), false);
     assert.equal(JSON.stringify(game.s), previous);
@@ -313,9 +346,8 @@ test('Cada compra exige nivel y saldo, añade una unidad y persiste antes de mod
   assert.deepEqual(new Game().s.layout, layout);
 });
 
-test('La cocina es única, el inventario admite 16 mesas y los acabados se compran por separado', () => {
+test('El inventario admite 16 mesas y los acabados se compran por separado', () => {
   const game = new Game({ ...fresh(), xp: levels.at(-1), cash: 1_000_000 });
-  assert.equal(game.purchase('hob'), false);
   assert.equal(game.purchase('inexistente'), false);
   for (let i = 2; i < 16; i++) assert.ok(game.purchase('table'));
   assert.equal(game.s.stock.table, 16);
@@ -330,7 +362,7 @@ test('La cocina es única, el inventario admite 16 mesas y los acabados se compr
     assert.ok(game.remodel({ ...game.s, [k]: 0 }));
     assert.equal(game.s.stock[k + 1], 1);
   }
-  for (const patch of [{ hob: 2 }, { table: 17 }, { chair: 1 }, { floor0: 0 }, { theme1: 2 }, { inventado: 1 }]) {
+  for (const patch of [{ hob: 1 }, { table: 17 }, { chair: 1 }, { floor0: 0 }, { theme1: 2 }, { inventado: 1 }]) {
     assert.equal(parseSave(JSON.stringify({ ...game.s, stock: { ...game.s.stock, ...patch } })), null);
   }
 });

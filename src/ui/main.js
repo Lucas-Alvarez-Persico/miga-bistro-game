@@ -3,7 +3,7 @@
 'use strict';
 const $=id=>document.getElementById(id),all=sel=>document.querySelectorAll(sel);
 const {Game,menu,guests,levels,errands,upgrades,blocks}=Miga;
-const {openingCost,bonusPerStar,dishCap}=MigaBalance;
+const {openingCost,bonusPerStar,dishCap,stations,equipment}=MigaBalance;
 const scene=$('scene'),ctx=scene.getContext('2d',{alpha:false}),sound=MigaAudio;
 const fmt=n=>Math.round(n).toLocaleString('es-AR');
 const short=n=>n<1e6?fmt(n):(n/1e6).toLocaleString('es-AR',{maximumFractionDigits:2})+' M';
@@ -14,15 +14,16 @@ let game=new Game(undefined,event);
 function transform(){
   const {sw:w,sh:h,fit,zoom}=v,extra=game.s.plots;
   v.k=fit*zoom;
-  const maxX=Math.max(0,((extra?1640:1360)*v.k-w)/2+56),maxY=Math.max(0,((extra?1050:888)*v.k-h)/2+65);
+  const maxX=Math.max(0,((extra?1720:1560)*v.k-w)/2+56),maxY=Math.max(0,((extra?1120:990)*v.k-h)/2+65);
   v.panX=Math.max(-maxX,Math.min(maxX,v.panX));v.panY=Math.max(-maxY,Math.min(maxY,v.panY));
-  v.ox=w*.5+v.panX-(extra?60:0)*v.k;
-  v.oy=h*.5-(extra?273:212)*v.k+v.panY-(v.design?0:(w<576?20:Math.min(33,h*.042)));
+  // Con el salón abierto, el encuadre incluye la cocina del fondo.
+  v.ox=w*.5+v.panX+(v.design?(extra?-60:0):(extra?35:95))*v.k;
+  v.oy=h*.5-(v.design?(extra?273:212):(extra?228:166))*v.k+v.panY-(v.design?0:(w<576?20:Math.min(33,h*.042)));
 }
 function resize(){
   const w=innerWidth,h=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
   scene.width=w*dpr;scene.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-  Object.assign(v,{w,h,sw:w,sh:h,dpr,fit:Math.min(w/(w<576?1050:1400),h/(w<576?1000:973))});
+  Object.assign(v,{w,h,sw:w,sh:h,dpr,fit:Math.min(w/(w<576?1050:1560),h/(w<576?1000:1060))});
   if(w/h<.83)v.fit=Math.min(h/1050,Math.max(w/1110,.54));
   if(v.design){
     const tray=$('workbench').getBoundingClientRect();
@@ -132,7 +133,7 @@ function hud(){
   if(game.combo>1)put('combo','Propinas ×'+game.combo.toLocaleString('es-AR')+' · '+Math.ceil(game.streak)+' s');
   const can=(k,i)=>game.cost(k,i)>0&&game.cost(k,i)<=s.cash&&game.required(k,i)<=lv;
   document.querySelector('nav [data-panel=menu]').classList.toggle('badge',menu.some((_,i)=>!s.recipes[i]&&can('dish',i)));
-  document.querySelector('nav [data-panel=team]').classList.toggle('badge',MigaBalance.hires.some(k=>can(k,0)));
+  document.querySelector('nav [data-panel=team]').classList.toggle('badge',[...MigaBalance.hires,...Object.keys(stations)].some(k=>can(k,0)));
   document.querySelector('nav [data-panel=room]').classList.toggle('badge',can('plots',0));
   document.querySelector('nav [data-panel=hood]').classList.toggle('badge',game.canMove);
   if(page)all('.buy[data-cost]').forEach(b=>b.classList.toggle('short',s.cash<+b.dataset.cost));
@@ -140,8 +141,9 @@ function hud(){
 function thumbnail(node){
   const id=+node.dataset.n;
   const c=node.getContext('2d');c.clearRect(0,0,node.width,node.height);
-  if(node.dataset.img==='dish')window.drawDish(c,id,100,106,189,0);
-  else window.drawCat(c,100,193,{role:node.dataset.img,variant:id,facing:1,action:'idle',scale:node.dataset.img==='chef'?1.5:1.85,time:1});
+  if(stations[node.dataset.img])MigaArt.station(c,node.dataset.img,id,game.s.theme);
+  else if(node.dataset.img==='dish')window.drawDish(c,id,100,106,189,0);
+  else window.drawCat(c,100,193,{role:node.dataset.img,variant:id,facing:1,action:'idle',scale:node.dataset.img==='chef'?1.5:1.7,time:1});
 }
 function thumb(type,n){return '<canvas data-img="'+type+'" data-n="'+n+'" width="200" height="200"></canvas>'}
 function stat(name,value){return '<div class="stat">'+name+'<strong>'+value+'</strong></div>'}
@@ -173,10 +175,19 @@ function upgrade(k){
   }[k];
   return item(detail[0],upgrades[k][0],detail[1]+' '+detail[2],buy(k));
 }
+// Cada sección muestra su equipo actual y el que sigue.
+function stationItem(k){
+  const n=game.s[k],{name,tiers}=stations[k],next=tiers[n+1];
+  const dishes=menu.filter((_,i)=>game.station(i)===k).map(d=>d[0]).join(', ');
+  const gain=m=>'+'+Math.round(m*equipment.speed*100)+' % de velocidad y +'+Math.round(m*equipment.value*100)+' % de valor'+(k==='coffee'?', con +'+Math.round(m*equipment.tips*100)+' % en todas las propinas':'');
+  return item(thumb(k,next?n+1:n),(tiers[n].startsWith(name)?'':name+' · ')+tiers[n],next?'Sigue: '+next+'. En total, '+gain(n+1)+'.':'Equipo completo: '+gain(n)+'.',buy(k),
+    '<div class="recipe-note" style="display:block">'+dishes+(n&&next?' · Hoy '+gain(n):'')+'</div>');
+}
+function stationsPanel(){return Object.keys(stations).map(stationItem).join('')}
 function toggle(name,label){
   return '<div class="line"><h3>'+label+'</h3>'+btn(game.s[name]?'Sí':'No','set-'+name,'switch'+(game.s[name]?'':' off'))+'</div>';
 }
-const titles={friends:'Visitas',compare:'Comparar salones',restore:'Cargar partida',practice:'En la cocina',menu:'Carta',team:'Equipo',room:'Salón',hood:'Barrio',profile:'Miga Bistró',settings:'Ajustes',task:'Encargos',help:'Cómo jugar',move:'Nuevo local',away:'¡Volviste!',reset:'Nueva partida'};
+const titles={friends:'Visitas',compare:'Comparar salones',restore:'Cargar partida',practice:'En la cocina',kitchen:'Cocina',menu:'Carta',team:'Equipo',room:'Salón',hood:'Barrio',profile:'Miga Bistró',settings:'Ajustes',task:'Encargos',help:'Cómo jugar',move:'Nuevo local',away:'¡Volviste!',reset:'Nueva partida'};
 function practiceButton(i){
   const wait=Math.ceil(game.s.practice[i]);
   return '<button data-action="practice" data-i="'+i+'" class="feature rehearse" '+(wait?'disabled':'')+'>'+(wait?'En '+wait+' s':'Practicar')+'</button>';
@@ -210,9 +221,11 @@ function content(id){
   const s=game.s,j=game.job(),lv=game.level;
   switch(id){
     case 'practice':return '';
+    case 'kitchen':
+      return '<p>Cada equipo mejora los platos de su sección: se cocinan más rápido y valen más. Los conservás al mudarte de barrio.</p>'+stationsPanel()+panelBtn('Ver la carta','menu','plain');
     case 'menu':return dishPanel();
     case 'team':
-      return intro(icon('chef'),game.auto?'El equipo está completo':'Empezás a pulmón',game.auto?'El bistró atiende solo. Tus toques adelantan los pedidos y aseguran propinas.':'Cada contratación se ocupa de un paso del servicio. Con el mozo, el chef y la cajera, el bistró funciona solo, incluso cuando no estás.')+stat('Especial · '+menu[s.featured][0],practiceButton(s.featured))+'<h2>Equipo</h2>'+MigaBalance.hires.map(upgrade).join('')+'<h2>Mejoras</h2>'+['cook','run','help','jar'].map(upgrade).join('')+'<h2>Propinas</h2><p>El frasco recoge las propinas de los pedidos automáticos. Las de los pedidos que ayudás a preparar quedan en la mesa para tu racha.</p>';
+      return intro(icon('chef'),game.auto?'El equipo está completo':'Empezás a pulmón',game.auto?'El bistró atiende solo. Tus toques adelantan los pedidos y aseguran propinas.':'Cada contratación se ocupa de un paso del servicio. Con el mozo, el chef y la cajera, el bistró funciona solo, incluso cuando no estás.')+stat('Especial · '+menu[s.featured][0],practiceButton(s.featured))+'<h2>Equipo</h2>'+MigaBalance.hires.map(upgrade).join('')+'<h2>Cocina</h2>'+stationsPanel()+'<h2>Mejoras</h2>'+['cook','run','help','jar'].map(upgrade).join('')+'<h2>Propinas</h2><p>El frasco recoge las propinas de los pedidos automáticos. Las de los pedidos que ayudás a preparar quedan en la mesa para tu racha.</p>';
     case 'friends':return MigaVisits.options();
     case 'compare':return MigaVisits.comparison(game);
     case 'room':
@@ -220,9 +233,9 @@ function content(id){
         stat('Mesas en servicio',game.seats.length+' de '+s.stock.table)+
         stat('Viaje de ida del mozo',game.plan.distance.toFixed(1).replace('.',',')+' pasos')+
         stat('Fama',game.fame+' de '+MigaBalance.fame.length+' · '+MigaInventory.fame(s)+(MigaBalance.fame[game.fame]?' / '+MigaBalance.fame[game.fame]:'')+' pts')+
-        stat('Gatito de la suerte',MigaInventory.luck(s)>1?'×'+times(MigaInventory.luck(s)):'Sin colocar')+
+        stat('Gatito de la suerte',MigaInventory.luck(s.stock)>1?'×'+times(MigaInventory.luck(s.stock)):'Ninguno')+
         stat('Ritmo de llegada','×'+times(game.arrivals)+' · una mesa libre espera '+times(Math.round(game.wait*10)/10)+' s')+
-        '<p style="margin:10px 4px">La decoración da fama y la fama acerca más rápido a los clientes. Cuentan los dos mejores modelos distintos de cada grupo. Las copias no suman. Entre los gatitos de la suerte, cuenta el mejor que tengas colocado.</p>'+
+        '<p style="margin:10px 4px">La decoración da fama y la fama acerca más rápido a los clientes. Cuentan los dos mejores modelos distintos de cada grupo. Las copias no suman. El gatito de la suerte saluda desde la barra de la cocina. Cada versión nueva reemplaza a la anterior.</p>'+
         upgrade('plots')+panelBtn('Compartir y visitar','friends');
     case 'hood':
       return intro(icon('barrio'),game.neighborhood+' · '+s.stars+' '+(s.stars===1?'estrella':'estrellas'),'A cada estrella, un barrio nuevo y un 50 % adicional al ingreso base.')+
@@ -234,7 +247,7 @@ function content(id){
         (s.known[i]?'<small class="bio">'+description+'</small>':'')+'</div>').join('')+'</div>';
     case 'move':
       return intro(icon('star'),'Tu próxima parada es '+blocks[(s.stars+1)%blocks.length],'Ganás una estrella y un 50 % permanente sobre el ingreso base.')+
-      '<p>Se reinician las monedas, las recetas, los encargos y las mejoras del equipo. Conservás al mozo, al chef y a la cajera, el nivel, el plano, las ampliaciones, el inventario, las estrellas, la decoración, la maestría de cada receta y el álbum de vecinos.</p>'+btn('Abrir el nuevo bistró','move')+panelBtn('Seguir en '+game.neighborhood,'hood','plain');
+      '<p>Se reinician las monedas, las recetas, los encargos y las mejoras del equipo. Conservás al mozo, al chef y a la cajera, los equipos de la cocina, el nivel, el plano, las ampliaciones, el inventario, las estrellas, la decoración, la maestría de cada receta y el álbum de vecinos.</p>'+btn('Abrir el nuevo bistró','move')+panelBtn('Seguir en '+game.neighborhood,'hood','plain');
     case 'profile':
       return intro(thumb('chef',0),game.neighborhood+' · Día '+(Math.floor(s.clock/300)+1),'Nivel '+lv+' · '+(lv<8?'Te faltan '+fmt(levels[lv]-game.xp)+' clientes para el siguiente nivel.':'¡Nivel máximo del bistró!'))+
         stat('Platos servidos',fmt(s.served))+stat('Ventas y propinas',fmt(s.earned))+stat('Ingreso automático estimado',game.auto?'≈ '+fmt(game.rate())+' / min':'Falta equipo')+stat('Propinas que juntaste',fmt(s.tips))+stat('Horas pico',s.rush)+stat('Estrellas y recetas','+'+Math.round(100*((1+bonusPerStar*s.stars)*(1+game.passive("income"))-1))+' %')+
@@ -247,6 +260,7 @@ function content(id){
       intro(icon('coin'),'Encadená propinas','Ayudá en una mesa para asegurarte una propina. Juntá monedas antes de 10 segundos para multiplicarlas hasta ×3.')+
       intro(icon('bell'),'Activá la hora pico','Ayudá al equipo y juntá propinas para llenar la campana. Tocala cuando brille para cobrar el doble y atender más rápido durante 20 segundos.')+
       intro(icon('chef'),'Practicá en la cocina','Cada receta tiene su propio desafío en la Carta. Sumá tres aciertos para mejorar la receta y su pasiva. La estrella del chef abre la práctica del especial.')+
+      intro(icon('gear'),'Equipá la cocina','Tocá la cocina del fondo para comprar mejores equipos de masas, horno y cafetería. Una flecha verde avisa cuando podés mejorar una sección.')+
       intro(icon('star'),'Crecé en el barrio','Cada cliente atendido suma experiencia. Al subir de nivel desbloqueás recetas, vecinos y mejoras. La decoración da fama, y la fama y los gatitos de la suerte acercan más rápido a los clientes. Los muebles se compran por unidad. Dejá pasillos cortos para servir más rápido.')+
       intro(icon('sun'),'Seguí la demanda','Un día dura cinco minutos de servicio. Cuando haya un favorito, elegilo como especial en la Carta para cobrar el doble y atender más rápido.')+
       '<p>Arrastrá para mover la cámara. Usá la rueda o dos dedos para acercarte. Con el teclado, usá 1 a 9 y 0 para las mesas, espacio para la hora pico y Esc para cerrar.</p>'+btn('¡A cocinar!','back');
@@ -302,7 +316,7 @@ function startPractice(i=game.s.featured){
     hud();
   });
 }
-function inShop(){return ['menu','team','room','hood'].includes(page)}
+function inShop(){return ['menu','team','room','hood','kitchen'].includes(page)}
 
 function display(id,keep=false){
   const pages=$('pages'),top=keep?pages.scrollTop:0;
@@ -366,7 +380,7 @@ function act(b){
           close();resize();center();toast({help:'¡Lola se suma al equipo!',waiter:'¡Llegó Tito! Ahora él lleva los platos.',chef:'¡Llegó Coco! Ahora cocina cada pedido.',cashier:'¡Llegó Olivia! Ahora ella cobra las mesas.',plots:'¡16 casillas nuevas! Podés usarlas en Editar salón.'}[k]+(k!=='plots'&&k!=='help'&&game.auto?' ¡El bistró ya funciona solo!':''),3500);
         }else{
           display(page,true);
-          toast(k==='dish'?(newDish?'¡Receta aprendida! '+menu[i][0]:menu[i][0]+' · Nivel '+game.s.recipes[i]):'¡Mejora lista!');
+          toast(k==='dish'?(newDish?'¡Receta aprendida! '+menu[i][0]:menu[i][0]+' · Nivel '+game.s.recipes[i]):stations[k]?'¡Llegó a la cocina! '+stations[k].tiers[game.s[k]]:'¡Mejora lista!');
         }
         burst(box.left+box.width/2,box.top,15);
       }
@@ -418,6 +432,7 @@ function hit(x,y){
 }
 function press(o){
   if(!o)return;
+  if(o.station){display('kitchen');return;}
   let a=o.a;
   if(a?.phase==='bill'){game.tap(a)}
   else if(o.id==='tip'||(o.id==='table'&&a.tip)){game.collect(a)}
@@ -526,7 +541,8 @@ function loop(now){
 }
 all('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon)});
 const portrait=$('portrait');
-window.drawCat(portrait.getContext('2d'),83,211,{variant:0,role:'chef',facing:1,scale:1.83,time:1,action:'idle'});
+// El retrato no se repinta en cada cuadro: espera a que carguen las partes de Coco.
+MigaSprites.ready.then(()=>window.drawCat(portrait.getContext('2d'),83,211,{variant:0,role:'chef',facing:1,scale:1.83,time:1,action:'idle'}));
 resize();syncSound();hud();
 if(game.offline>0)display('away');
 else if(!game.s.chef&&!game.s.served)toast(welcome,5000);

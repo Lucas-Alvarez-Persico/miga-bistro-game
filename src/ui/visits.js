@@ -6,8 +6,8 @@ const tag='miga-salon-1';
 let friend=null;
 const fixed=n=>n.toFixed(1).replace('.',',');
 function publicPlan(game){
-  const {name,stars,theme,cloth,floor,lamps,plots,layout}=game.s;
-  return {type:tag,name,stars,theme,cloth,floor,lamps,plots,layout};
+  const {name,stars,theme,cloth,floor,lamps,plots,layout,stock}=game.s;
+  return {type:tag,name,stars,theme,cloth,floor,lamps,plots,layout,cat:MigaInventory.lucky(stock)};
 }
 function readPlan(raw){
   if(typeof raw!=='string'||raw.length>262144)return null;
@@ -21,10 +21,16 @@ function readPlan(raw){
   for(const [k,max] of Object.entries({stars:1e7,theme:3,cloth:2,floor:2,lamps:2,plots:3})){
     if(!Number.isInteger(s[k])||s[k]<0||s[k]>max)return null;
   }
+  // Las invitaciones anteriores traen los gatitos de la suerte en el plano.
+  const cats=s.cat===undefined?(Array.isArray(s.layout)?s.layout.map(p=>p?.k).filter(L.lucky):[]):s.cat===''?[]:[s.cat];
+  if(!cats.every(L.lucky))return null;
+  s.layout=L.clearIsland(L.clearLucky(s.layout),s.plots);
   if(!L.validate(s.layout,legacy?4+s.tables:16,[...L.catalog.keys()],s.plots))return null;
   const {name,stars,theme,cloth,floor,lamps,plots,layout}=s;
   // Previsualización aislada. Nunca se importa la economía ni se persiste el local visitado.
-  const g=new Miga.Game({...Miga.fresh(),waiter:1,chef:1,cashier:1,name,stars,theme,cloth,floor,lamps,plots,layout});
+  const base=Miga.fresh();
+  for(const id of cats)base.stock[id]=1;
+  const g=new Miga.Game({...base,waiter:1,chef:1,cashier:1,name,stars,theme,cloth,floor,lamps,plots,layout});
   g.save=()=>false;
   return g;
 }
@@ -48,8 +54,8 @@ function visit(ok,toast){
 function drawCard(canvas,game){
   canvas.width=1560;canvas.height=1080;
   const ctx=canvas.getContext('2d');
-  const v={ox:780,oy:235,w:1560,h:1080,panX:0,panY:0,dpr:1,fit:1.04,k:1.04,postcard:true};
-  if(game.s.plots)Object.assign(v,{k:.9,fit:.9,oy:227,ox:718});
+  const v={ox:870,oy:292,w:1560,h:1080,panX:0,panY:0,dpr:1,fit:.95,k:.95,postcard:true};
+  if(game.s.plots)Object.assign(v,{k:.82,fit:.82,oy:262,ox:800});
   MigaArt.draw(ctx,game,v,1.3);
   const text=(str,x,y,size,max,align='left',color='#583523')=>{
     ctx.font='600 '+size+'px Fredoka,sans-serif';ctx.fillStyle=color;
@@ -64,7 +70,7 @@ function drawCard(canvas,game){
   ctx.save();ctx.clip();window.drawCat(ctx,101,1060,{role:'chef',variant:0,time:1,scale:1});ctx.restore();
   text(game.s.name+' Bistró',177,978,50,482);
   text(game.neighborhood+'   ·   '+game.s.stars+' '+(game.s.stars===1?'estrella':'estrellas'),178,1029,31,482,'left','#307161');
-  const stats=[[game.plan.live.length,'Mesas activas'],[fixed(game.plan.distance),'Pasos de ida'],[new Set(game.s.layout.map(p=>p.k).filter(id=>L.catalog.has(id))).size,'Diseños de deco']];
+  const stats=[[game.plan.live.length,'Mesas activas'],[fixed(game.plan.distance),'Pasos de ida'],[new Set([...game.s.layout.map(p=>p.k).filter(id=>L.catalog.has(id))]).size+(MigaInventory.lucky(game.s.stock)?1:0),'Diseños de deco']];
   stats.forEach(([n,label],i)=>{
     const x=808+i*280;
     ctx.fillStyle='#d8b88b';ctx.fillRect(x-140,955,3,89);
@@ -84,7 +90,6 @@ function example(){
     const chair=L.step({u,v},(r+2)%4);
     add('chair',chair.u,chair.v,r,2);
   }
-  for(let v=1;v<=8;v++)add(['','coffee','counter','counter','hob','counter','pastry','till','counter'][v],2,v,1,v===3?1:v===5?2:0);
   for(const [v,k] of ['jacaranda','alacena','frutas','espresso','helecho','vajilla','vitrina','luna','jacaranda','flores'].entries())add(k,0,v,1);
   table(4,1,1);table(5,7,1);table(7,2,0);table(6,4,1);table(8,7,0);
   for(let i=1;i<10;i++)add('estrellas',i,5);

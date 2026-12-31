@@ -18,14 +18,15 @@ El generador valida las planillas antes de actualizar `generated/content.js`. Si
 
 ## Guía de dibujo
 
-Usá una imagen estática PNG o WebP por fila. Estas son las medidas de exportación recomendadas al doble de la resolución de juego. Las coordenadas parten de la esquina superior izquierda.
+Usá una imagen estática PNG o WebP por fila. Los muebles del salón suman otras vistas, con los nombres que figuran en [DESIGN.md](../../DESIGN.md). Estas son las medidas de exportación recomendadas al doble de la resolución de juego. Las coordenadas parten de la esquina superior izquierda.
 
 En `dist/Referencias` tenés láminas con los nombres e identificadores y una copia en PNG transparente de cada ilustración. Para modificar una, copiala a una subcarpeta de `assets/sprites`, editá la copia y usá su ruta en el CSV. Podés regenerar las referencias con `npm run art`.
 
 | Pieza | Lienzo en píxeles | Punto de referencia |
 | --- | --- | --- |
 | Mueble o adorno de pie | 240 × 288 | El centro de la base va en (120, 240), a 48 píxeles del borde inferior. |
-| Alfombra o baldosa individual | 252 × 120 | Centrá el rombo en (126, 60) y dejá las esquinas transparentes. |
+| Alfombra vista desde arriba | 160 × 160 | Dibujala plana y cuadrada, sin perspectiva. El juego la acuesta sobre el piso y la gira en las cuatro direcciones. |
+| Alfombra ya en perspectiva | 252 × 120 | Centrá el rombo en (126, 60) y dejá las esquinas transparentes. |
 | Cliente | 180 × 180 | Ubicá las patas en el centro inferior (90, 180). |
 | Plato | 192 × 192 | Centrá el plato en (96, 96). |
 

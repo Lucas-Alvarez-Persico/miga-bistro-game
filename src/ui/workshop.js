@@ -34,6 +34,15 @@ function finishPreview(c,key,n){
       if(n===2&&(i+j)%2)draw('M7 15Q12 5 18 15T7 15M6 10A2 2 0 1 1 7 10M11 7A2 2 0 1 1 12 7M17 9A2 2 0 1 1 18 9','#edf2cf',null);
       c.restore();
     }
+    // Encima van las mismas piezas que en el salón. Lo anterior queda de respaldo.
+    if(n)for(let i=0;i<3;i++)for(let j=0;j<3;j++)MigaSprites.lay(c,n===1?'mosaico':'huellas',i*24.66,j*24.66,24.66,24.66,{part:[(i+j)%2+(j%2)*2,0],cols:4});
+    else for(let j=0;j<4;j++){
+      const cut=[.4,.65,.3,.55][j]*74;
+      for(const [x,w,row] of [[0,cut,j],[cut,74-cut,(j+3)%6]]){
+        if(!MigaSprites.lay(c,'tablas',x,j*18.5,w,18.5,{part:[0,row],rows:6,cut:w/111}))continue;
+        c.lineWidth=1;c.strokeStyle='#bd7f49';c.strokeRect(x,j*18.5,w,18.5);c.lineWidth=3;
+      }
+    }
     draw('M0 0H74V74H0Z');
   }else if(key==='lamps'){
     const palette=[['#ffc659'],['#ffef8a'],['#f08da4','#93ddd8','#ffdb66']][n];
@@ -62,7 +71,8 @@ function preview(canvas,item,{theme,cloth}){
   c.resetTransform();c.clearRect(0,0,184,184);
   if(item.kind==='finish'&&key!=='cloth')return finishPreview(c,key,n);
   const k=key==='cloth'?'table':item.id;
-  c.setTransform(1.15,0,0,1.15,92,item.rug?91:131);
+  const tall=item.kind==='furniture',size=tall?1.1:1.15;
+  c.setTransform(size,0,0,size,92,item.rug?91:tall?141:131);
   MigaSprites.piece(c,{k,r:0,s:0},0,0,{theme,cloth:key==='cloth'?n:cloth,rotation:0,style:0,dish:null,time:1});
 }
 function setupPanel(){
@@ -95,7 +105,7 @@ function setupPanel(){
     </section>`);
   $('ambience').querySelectorAll('[data-do=floor],[data-do=lamps],[data-do=cloth]').forEach(b=>b.remove());
   $('ambience').insertAdjacentHTML('beforeend','<p>Los dos diseños devuelven los muebles sobrantes al inventario. Podés deshacer estos cambios.</p>');
-  el('clear').textContent='Retirar todo menos la cocina';
+  el('clear').textContent='Retirar todo';
   el('remove').title='Devolver al inventario (Supr)';
   // Los grupos, nombres y descripciones pueden venir de un CSV editado a mano.
   for(const group of ['',...groups]){
@@ -178,12 +188,14 @@ class Workshop{
   get pieces(){return this.draft.layout}
   get plots(){return this.g.s.plots}
   stock(a){return this.g.s.stock[a.id]||0}
-  used(a){return this.count[a.id]||0}
+  // Los gatitos de la suerte están siempre en la barra.
+  used(a){return L.lucky(a.id)?this.stock(a):this.count[a.id]||0}
   free(a){return this.stock(a)-this.used(a)}
   limit(a){
+    if(L.lucky(a.id)&&this.stock(a))return I.surpassed(this.g.s.stock,a.id)?'Reemplazado':'En la barra';
+    if(I.surpassed(this.g.s.stock,a.id))return 'Ya tenés uno mejor';
     if(a.kind==='finish'&&this.stock(a))return this.used(a)?'Aplicado':'En inventario';
-    if(a.id==='hob')return 'Cocina única';
-    if(this.stock(a)>=I.cap(a.id))return 'Máx. '+I.cap(a.id)+(a.id==='table'?' mesas':MigaBalance.luck[a.id]?' unidad':' unidades');
+    if(this.stock(a)>=I.cap(a.id))return 'Máx. '+I.cap(a.id)+(a.id==='table'?' mesas':' unidades');
     return '';
   }
   remember(){
@@ -203,6 +215,19 @@ class Workshop{
     if(this.used(a))return 'Ya cuenta como colocado';
     const gain=this.gain(a);
     return gain>0?'+'+gain+' de fama':'No suma fama ahora';
+  }
+  // Nivel o gatito anterior que falta para poder comprarlo.
+  lock(a){
+    if(a.level>this.g.level)return 'Nivel '+a.level;
+    const last=I.previous(this.g.s.stock,a.id);
+    return last?'Primero comprá el '+catalog.get(last).name:'';
+  }
+  where(a){
+    if(L.lucky(a.id)){
+      if(I.surpassed(this.g.s.stock,a.id))return 'Lo reemplazó el '+catalog.get(I.lucky(this.g.s.stock)).name;
+      return this.stock(a)?'Está en la barra de la cocina':'Reemplaza al anterior en la barra de la cocina';
+    }
+    return freeText(this.free(a))+' · '+this.used(a)+' en uso';
   }
   clearSelection(){this.selected=this.brush=this.ghost=this.detail=null;this.blocked=false}
   setMode(mode){
@@ -232,8 +257,8 @@ class Workshop{
     if(this.mode==='inventory'&&!this.stock(a))return false;
     const filter=$('shopFilter').value;
     if(filter==='free'&&!this.free(a)||filter==='used'&&!this.used(a))return false;
-    if(filter==='buy'&&(a.level>this.g.level||a.price>this.g.s.cash||this.limit(a)))return false;
-    if(filter==='locked'&&a.level<=this.g.level)return false;
+    if(filter==='buy'&&(this.lock(a)||a.price>this.g.s.cash||this.limit(a)))return false;
+    if(filter==='locked'&&(!this.lock(a)||this.limit(a)))return false;
     const finish=a.kind==='finish'?finishes[finishKey(a.id)]:'';
     if(this.group&&a.group!==this.group&&finish!==this.group)return false;
     return normalize(a.name+' '+a.group+' '+finish).includes(normalize($('shopSearch').value.trim()));
@@ -261,34 +286,34 @@ class Workshop{
     const inventory=this.mode==='inventory';
     for(const b of shelf.querySelectorAll('button')){
       const a=catalog.get(b.dataset.item),free=this.free(a),limit=this.limit(a);
-      const locked=!inventory&&!limit&&a.level>this.g.level;
-      b.classList.toggle('locked',locked);
+      const locked=!inventory&&!limit&&this.lock(a);
+      b.classList.toggle('locked',!!locked);
       b.classList.toggle('current',(this.detail?.id||this.brush?.k||this.selected?.k)===a.id);
       b.classList.toggle('movable',free>0&&a.kind!=='finish');
-      b.title=a.description+' · '+this.benefit(a)+' · '+freeText(free)+' · '+this.used(a)+' en uso';
-      b.lastElementChild.innerHTML=inventory?(free?freeText(free):this.used(a)+' en uso'):(limit||(locked?icon('lock')+'Nivel '+a.level:icon('coin')+priceText(a.price)));
+      b.title=a.description+' · '+this.benefit(a)+' · '+this.where(a);
+      b.lastElementChild.innerHTML=inventory&&!L.lucky(a.id)?(free?freeText(free):this.used(a)+' en uso'):(limit||(locked?icon('lock')+(a.level>this.g.level?locked:'Falta el previo'):icon('coin')+priceText(a.price)));
     }
   }
   renderDetail(){
     const a=this.detail,g=this.g;
     $('shopInfo').hidden=!a;
     if(!a)return;
-    const limit=this.limit(a),lock=a.level>g.level&&!limit,free=this.free(a);
+    const limit=this.limit(a),lock=!limit&&this.lock(a),free=this.free(a);
     preview($('shopPreview'),a,this.draft);
     $('shopName').textContent=a.name;
     $('shopPoints').innerHTML=icon('star')+this.benefit(a);
     $('shopDescription').textContent=a.description;
-    $('shopCount').textContent='Nivel '+a.level+' · '+pretty(a.price)+' monedas · '+freeText(free)+' · '+this.used(a)+' en uso';
+    $('shopCount').textContent='Nivel '+a.level+' · '+pretty(a.price)+' monedas · '+this.where(a);
     const place=el('place'),buy=el('buy');
-    place.hidden=!this.stock(a)||!!(a.kind==='finish'&&this.used(a));
+    place.hidden=!this.stock(a)||L.lucky(a.id)||!!(a.kind==='finish'&&this.used(a));
     place.textContent=a.kind==='finish'?'Aplicar':free?'Colocar':'Mover';
     buy.disabled=!!(lock||limit||a.price>g.s.cash);
-    buy.innerHTML=limit||(lock?icon('lock')+'Nivel '+a.level:a.price>g.s.cash?'Faltan '+icon('coin')+pretty(Math.ceil(a.price-g.s.cash)):'Comprar 1 '+icon('coin')+priceText(a.price));
+    buy.innerHTML=limit||(lock?icon('lock')+lock:a.price>g.s.cash?'Faltan '+icon('coin')+pretty(Math.ceil(a.price-g.s.cash)):'Comprar 1 '+icon('coin')+priceText(a.price));
   }
   refresh(){
     const plan=this.plan=L.plan(this.pieces,this.plots),g=this.g;
     this.count=I.placed(this.draft);
-    const result=L.metrics(plan,g.speed,g.duration,g.s.help,MigaBalance.arrivalWait/I.arrivals(this.draft)),diff=Math.round((result.plates-this.original)*10)/10;
+    const result=L.metrics(plan,g.speed,g.duration,g.s.help,MigaBalance.arrivalWait/I.arrivals(this.draft,g.s.stock)),diff=Math.round((result.plates-this.original)*10)/10;
     $('stats').innerHTML='<b>'+plan.live.length+' / '+plan.tables.length+' mesas</b><span>'+rateText(plan.distance)+' pasos de ida</span><b>'+rateText(result.plates)+' platos/min</b><span class="'+(diff<0?'slower':'')+'">'+(diff===0?rateText(result.roundTrip)+' s por viaje':(diff>0?'+':'')+rateText(diff)+' por min')+'</span>';
     el('guide').classList.toggle('current',this.guides);
     el('undo').disabled=!this.undo.length;el('redo').disabled=!this.redo.length;
@@ -296,7 +321,7 @@ class Workshop{
     $('wallet').innerHTML=icon('coin')+priceText(Math.floor(g.s.cash));
     const score=I.fame(this.draft),fame=I.fameLevel(score),next=MigaBalance.fame[fame];
     $('planScore').innerHTML=icon('star')+'Fama '+fame+' · '+pretty(score)+(next?' / '+pretty(next):'')+' pts';
-    $('planScore').title='Llegadas ×'+I.arrivals(this.draft).toLocaleString('es-AR',{maximumFractionDigits:2})+'. Cuentan los '+MigaBalance.famePicks+' mejores modelos distintos de cada grupo y los acabados. Solo cuenta el mejor gatito de la suerte.';
+    $('planScore').title='Llegadas ×'+I.arrivals(this.draft,g.s.stock).toLocaleString('es-AR',{maximumFractionDigits:2})+'. Cuentan los '+MigaBalance.famePicks+' mejores modelos distintos de cada grupo y los acabados. El gatito de la suerte multiplica el resultado.';
     if(document.activeElement!==$('local'))$('local').value=this.draft.name;
     this.renderShelf();this.renderDetail();
     const p=this.selected||this.brush;
@@ -304,7 +329,7 @@ class Workshop{
     if(p){
       $('pieceName').textContent=catalog.get(p.k).name+(p.n!=null?' '+(p.n+1):'');
       el('style').hidden=!['table','chair','counter'].includes(p.k);
-      el('remove').hidden=!this.selected||p.k==='hob';
+      el('remove').hidden=!this.selected;
       el('rotate').hidden=p.k==='table';
     }
     const issue=plan.problems.find(t=>t.p===this.selected)||plan.problems[0];
@@ -314,8 +339,7 @@ class Workshop{
     let hint=this.mode==='inventory'?'Tocá una pieza libre para colocarla o elegí una en uso para moverla.':
       this.mode==='room'?'Guardá para aplicar el nombre y la distribución.':'Elegí un artículo para ver su precio y cuánta fama suma. Arrastrá los muebles del salón para moverlos.';
     if(p){
-      hint=p.k==='hob'?'Girá la cocina para cambiar los accesos del chef y del mozo.':
-        p.k==='chair'?'La flecha de la silla debe apuntar a una mesa vecina.':
+      hint=p.k==='chair'?'La flecha de la silla debe apuntar a una mesa vecina.':
         p.k==='table'?'Ubicala junto a una silla con acceso desde la entrada.':
         L.rug(p)?'Elegí una baldosa. Podés poner muebles encima.':
         this.brush?'Tocá una baldosa libre para colocar la pieza.':'Tocá el destino o retiralo para devolverlo al inventario.';
@@ -326,15 +350,19 @@ class Workshop{
   }
   pick(id){
     const a=catalog.get(id);
-    if(this.mode==='inventory'){this.use(a);return}
+    if(this.mode==='inventory'&&!L.lucky(id)){this.use(a);return}
     const off=this.detail===a;this.clearSelection();
     if(!off)this.detail=a;
     MigaAudio.play('tap');this.refresh();
   }
   buy(){
     const a=this.detail;
-    if(!a||this.limit(a)||a.level>this.g.level||!this.g.purchase(a.id)){
+    if(!a||this.limit(a)||this.lock(a)||!this.g.purchase(a.id)){
       this.notify('No se pudo comprar esa pieza.');this.refresh();return;
+    }
+    if(L.lucky(a.id)){
+      MigaAudio.play('buy');this.refresh();
+      this.notify(a.name+' ya saluda desde la barra.',1800);return;
     }
     this.use(a,true);
     this.notify(a.kind==='finish'?'Acabado comprado y aplicado.':'+1 unidad · Tocá una baldosa libre',1250);
@@ -410,7 +438,7 @@ class Workshop{
     if(this.occupied(active,q)){
       MigaAudio.play('error');this.notify('Esa baldosa está ocupada.');this.refresh();return;
     }
-    if(this.brush&&(this.free(catalog.get(active.k))<=0||active.k==='hob'||active.k==='table'&&this.plan.tables.length>=I.cap('table'))){
+    if(this.brush&&(this.free(catalog.get(active.k))<=0||active.k==='table'&&this.plan.tables.length>=I.cap('table'))){
       this.clearSelection();this.refresh();this.notify('No quedan unidades libres.');return;
     }
     this.remember();
@@ -446,7 +474,7 @@ class Workshop{
     }else if(k==='guide')this.guides=!this.guides;
     else if(k==='release'||k==='dismiss')this.clearSelection();
     else if(k==='clear'||k==='template'){
-      const layout=k==='clear'?[this.plan.kitchen]:L.initial();
+      const layout=k==='clear'?[]:L.initial();
       for(const [id,n] of Object.entries(I.placed({...this.draft,layout}))){
         if((this.g.s.stock[id]||0)<n){this.notify('Faltan muebles para volver al diseño inicial.');return}
       }
@@ -455,7 +483,7 @@ class Workshop{
       if(this.selected)this.remember();p.r=(p.r+1)%4;
     }else if(k==='style'&&p&&['table','chair','counter'].includes(p.k)){
       if(this.selected)this.remember();p.s=(p.s+1)%3;
-    }else if(k==='remove'&&this.selected&&p.k!=='hob'){
+    }else if(k==='remove'&&this.selected){
       this.remember();this.pieces.splice(this.pieces.indexOf(p),1);this.clearSelection();
     }else return;
     this.ghost=null;this.refresh();MigaAudio.play('tap');

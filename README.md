@@ -40,12 +40,12 @@ En **Salón → Editar salón** se pausa el servicio. La tienda vende una unidad
 
 ![La tienda y las rutas de servicio](Editor.png)
 
-- Empezás con dos mesas y dos sillas. Cada mesa atiende a un cliente por vez, necesita una silla orientada hacia ella y debe ser accesible desde la entrada y la cocina. El máximo es de 16 mesas.
-- Podés mover la cocina y girarla. El chef y el mozo de despacho necesitan libres las dos casillas amarillas. Arrastrá o tocá una pieza y después su destino. Usá R para girar, Supr para retirar y Ctrl+Z o Ctrl+Y para deshacer o rehacer.
+- Empezás con dos mesas y dos sillas. Cada mesa atiende a un cliente por vez, necesita una silla orientada hacia ella y debe ser accesible desde la entrada y desde la barra de la cocina. El máximo es de 16 mesas.
+- El mozo retira los platos de la barra de la cocina, en la casilla amarilla. Si la ocupás con un mueble, usa la libre más cercana. Dejá al menos una contra esa pared. Las partidas anteriores guardan los módulos de la vieja isla en el inventario. Arrastrá o tocá una pieza y después su destino. Usá R para girar, Supr para retirar y Ctrl+Z o Ctrl+Y para deshacer o rehacer.
 - **Rutas** muestra el camino de los mozos en verde. Elegí una mesa para ver en azul el acceso del cliente. Compará los pasos y los platos por minuto en la esquina superior. Las baldosas decorativas se pueden pisar y admiten muebles encima.
 - Cada cliente atendido suma un punto de experiencia y con ella subís de nivel. La decoración no da experiencia.
 - La decoración da **fama**, con ocho niveles. Cada uno acerca un 15 % más rápido a los clientes. Cuentan los dos mejores modelos distintos de cada grupo y los acabados aplicados. Las copias no suman. La fama depende del salón guardado, así que baja si retirás piezas.
-- Los **gatitos de la suerte** multiplican el ritmo de llegada: cobre ×1,1 (nivel 2), plata ×1,2 (nivel 4), oro ×1,35 (nivel 6) y diamante ×1,5 (nivel 8). Hay uno de cada uno y cuenta el mejor que tengas colocado.
+- El **gatito de la suerte** multiplica el ritmo de llegada: cobre ×1,1 (nivel 2), plata ×1,2 (nivel 4), oro ×1,35 (nivel 6) y diamante ×1,5 (nivel 8). Se compran en ese orden y cada uno reemplaza al anterior. Saluda siempre desde el extremo derecho de la barra de la cocina y no ocupa baldosas.
 - En **Salón** podés sumar tres sectores de 4 × 4 al alcanzar los niveles 3, 5 y 7. La grilla pasa de 100 a 148 casillas.
 - En **Barrio** conocé a los doce vecinos y sus propinas. En **Salón → Compartir y visitar** podés bajar una postal o una invitación `.miga.json` y comparar dos restaurantes con el mismo personal. La invitación solo contiene datos del salón. Usá la misma versión del catálogo para ver los objetos personalizados.
 
@@ -61,7 +61,17 @@ Al empezar, cada pedido depende de vos. Tocalo para cocinarlo, tocalo de nuevo c
 | Coco, el chef | 3 | 400 | Cocinar |
 | Olivia, la cajera | 4 | 1.500 | Cobrar |
 
-Con los tres, el bistró funciona solo y genera ingresos por ausencia. Tocar sigue acelerando los pedidos y asegura propinas. Las mejoras de Cocina requieren al chef, y las de Servicio y el segundo mozo, a Tito. El equipo contratado se conserva al ganar una estrella. Las partidas guardadas antes de este cambio ya lo tienen completo.
+Con los tres, el bistró funciona solo y genera ingresos por ausencia. Tocar sigue acelerando los pedidos y asegura propinas. La mejora Ritmo del chef requiere a Coco, y las de Servicio y el segundo mozo, a Tito. El equipo contratado se conserva al ganar una estrella. Las partidas guardadas antes de este cambio ya lo tienen completo.
+
+Detrás de la media pared izquierda está la **cocina a la vista**. Tocala, o entrá a **Equipo**, para comprar mejores equipos. Cada sección empieza con el más simple y tiene tres mejoras:
+
+| Sección | Equipos | Platos | Niveles | Precios |
+| --- | --- | --- | --- | --- |
+| Masas | Palo de amasar, amasadora de mesa, laminadora, obrador profesional | Medialunas, empanadas, ñoquis y torta | 2, 4 y 6 | 260, 7.500 y 95.000 |
+| Horno | Horno sencillo, de convección, de barro, de tres pisos | Tostado, flan y milanesa | 3, 5 y 7 | 450, 12.000 y 140.000 |
+| Cafetería | Cafetera sencilla, espresso de un grupo, de dos grupos, máquina de barista | Café con leche | 2, 4 y 6 | 320, 9.000 y 110.000 |
+
+Cada mejora suma un 15 % de velocidad y un 8 % de valor a los platos de su sección. La cafetería agrega un 6 % a todas las propinas. Coco va de una sección a otra según el pedido y deja los platos listos sobre la barra. Los equipos trabajan a la vista cuando hay un pedido en curso y se conservan al ganar una estrella.
 
 **Carta** permite elegir la especialidad y practicar cada receta. El especial habitual se pide el doble y paga un 25 % extra. Dos de cada tres días aparece un favorito. Si lo hacés especial, vale el doble, tiene cinco veces el peso de un plato común en el sorteo de pedidos y acelera el servicio un 12 %. Cada día dura cinco minutos de servicio.
 
@@ -78,9 +88,9 @@ Con los tres, el bistró funciona solo y genera ingresos por ausencia. Tocar sig
 
 Cada práctica tiene tres rondas y su propia espera de 55 segundos de servicio. Tres aciertos suman un rango de maestría, hasta cinco. Cada rango agrega un 10 % al valor base de esa receta y un 20 % de su pasiva inicial. Tocá pedidos para adelantar el servicio. Juntar propinas antes de diez segundos permite alcanzar un multiplicador de ×3. La hora pico dura veinte segundos. La barra espaciadora la activa cuando la campana está llena.
 
-La primera estrella requiere nivel 8, toda la carta, 4.500 platos servidos y 5.000.000 de monedas. Al mudarte conservás el salón, el inventario, las ampliaciones, el nivel, las maestrías y el álbum de vecinos. También conservás al equipo contratado. Volvés a comprar sus mejoras y a aprender las recetas. Cada estrella aporta un 50 % extra sobre el ingreso base.
+La primera estrella requiere nivel 8, toda la carta, 4.500 platos servidos y 5.000.000 de monedas. Al mudarte conservás el salón, el inventario, las ampliaciones, el nivel, las maestrías y el álbum de vecinos. También conservás al equipo contratado y los equipos de la cocina. Volvés a comprar sus mejoras y a aprender las recetas. Cada estrella aporta un 50 % extra sobre el ingreso base.
 
-El simulador con semilla 42 llegó a la primera estrella en unas 3 h con un toque por segundo, 4 h 52 min con un toque cada cinco segundos y algo más de 11 h si se deja de tocar al completar el equipo. Los tres perfiles compran, decoran y cambian el especial periódicamente. Son estimaciones sin prácticas, pausas de edición ni ganancias por ausencia. Al volver después de un minuto, el equipo completo aporta el 25 % del ingreso estimado por un máximo de cuatro horas.
+El simulador con semilla 42 llegó a la primera estrella en unas 2 h 57 min con un toque por segundo, 4 h 22 min con un toque cada cinco segundos y algo más de 9 h si se deja de tocar al completar el equipo. Los tres perfiles compran, decoran y cambian el especial periódicamente. Son estimaciones sin prácticas, pausas de edición ni ganancias por ausencia. Al volver después de un minuto, el equipo completo aporta el 25 % del ingreso estimado por un máximo de cuatro horas.
 
 ## Trabajar en equipo
 
@@ -88,7 +98,7 @@ Abrí [Miga.code-workspace](Miga.code-workspace) en VS Code o la carpeta complet
 
 | Carpeta | Qué modificar |
 | --- | --- |
-| `data` y `assets/sprites` | Catálogos y arte propio |
+| `data` y `assets/sprites` | Catálogos y arte propio. La estética y los pasos para generar arte están en [DESIGN.md](DESIGN.md) |
 | `src/core` | Economía, partidas, inventario, grilla y rutas |
 | `src/art` | Salón, ilustraciones vectoriales y carga de sprites |
 | `src/kitchen` | Minijuegos y controles |

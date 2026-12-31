@@ -141,7 +141,8 @@
         c.restore();
       }
     }
-    function table(dish){
+    function table(dish,sprite){
+      if(sprite)return tabletop(dish,sprite);
       shadow(4,3,69,30,.27);
       if(style===1) {
         for(const [x,y] of [[0,-19],[-39,0],[39,0],[0,19]]){
@@ -169,8 +170,14 @@
           }
         }
       }
+      tabletop(dish);
+    }
+    // Mantel, florero y cubiertos. También van sobre las mesas con imagen, que
+    // solo aportan la madera, para que sigan cambiando con el ambiente.
+    function tabletop(dish,sprite){
       at(0,-50,()=>{
-        placeMat(style===1?63:59,style===2?palette[0]:'#ffdc98',ink,2.3);
+        if(!sprite)placeMat(style===1?63:59,style===2?palette[0]:'#ffdc98',ink,2.3);
+        else if(style===2)placeMat(58,palette[0]);
         placeMat(54,cloth===2?'#d89255':palette[5],style===2?gold:'#be794b',1.7);
         if(cloth){
           c.save();c.clip();c.scale(1,slope);c.rotate(Math.PI/4);
@@ -186,7 +193,7 @@
           c.restore();
         } else placeMat(48,null,style===2?'#d7953e':palette[4],1.2);
         const dir=rear?-1:1;
-        at(dir*(style===1?26:37),rear?4:-5,vase);
+        at(dir*(style===1?26:37),rear?4:-5,sprite?.vase??vase);
         const x=-dir*(style===1?5:7);
         if(dish!=null)globalThis.drawDish(c,dish,x,-3,style===1?57:65,time);
         else at(x,-3,()=>{
@@ -250,56 +257,6 @@
           shape('M0 2Q7 -3 1 -8Q-5 -12 0 -17',null,'#fffcef',3.1);
         },.61+t*.46);
       }
-    }
-    function hob(){
-      slab(0,60,48,'#bc7651','#b56f48','#fff2d7');
-      face(-1,()=>{
-        rect(3,-44,54,37,'#c8825f','#925232',1.6,2);
-        for(let x=9;x<55;x+=7)line(x,-36,x,-26,'#7c432f',2.5);
-        line(5,-4,55,-4,ink,2);
-      });
-      face(1,()=>{
-        if(rear){
-          rect(4,-44,52,39,'#d88b67',ink,1.6,3);
-          for(let i=0;i<4;i++)line(13,-37+i*6,48,-37+i*6,'#824e35',2.6);
-        }else{
-          for(let j=0;j<4;j++){
-            oval(10+j*13,-40,4.2,4.2,j===1?gold:'#e86745',ink,1.6);
-            line(10+j*13,-40,10+j*13,-42,cream,1.3);
-          }
-          rect(6,-31,48,25,'#805046',ink,2,4);
-          rect(11,-26,38,15,'#503644','#e6a25c',1.4,3);
-          for(let i=0;i<3;i++)oval(20+i*10,-15,4,2.8,'#eb9445');
-          rect(9,-33,42,5,'#f4bd76',ink,1.5,2.5);
-        }
-      });
-      slab(-47,63,7,'#ffe9bd','#d2874e','#f5b875');
-      for(const s of [-1,1]){
-        const x=s*20;
-        oval(x,-55,20,11,'#735045',ink,2.2);
-        oval(x,-55,16,8,'#51363c','#f1943f',2.5);
-      }
-      at(rear?19:-19,-55,()=>{
-        rect(-17,-17,34,20,palette[0],ink,2.2,[3,3,9,9]);
-        line(-22,-13,-16,-13,ink,4);
-        line(22,-13,16,-13,ink,4);
-        oval(0,-17,18,7,palette[1],ink,2);
-        oval(0,-19,14,6,palette[0],ink,1.5);
-        oval(0,-25+Math.sin(time*7)*.6,5,4,gold,ink,1.6);
-        line(-12,-12,-11,-5,'#ffffff83',2.4);
-      });
-      at(rear?-18:18,-52,()=>{
-        rect(-20,-22,40,25,'#ed6544',ink,2.4,[4,4,10,10]);
-        line(-25,-16,-19,-16,ink,5);
-        line(25,-16,19,-16,ink,5);
-        oval(0,-22,20,8,'#ffba50',ink,2.2);
-        for(let i=-2;i<=2;i++){
-          const dy=Math.sin(i*3+time*4)*2;
-          oval(i*6,-21+dy,3.1,2.3,i%2?'#709a41':'#ef6f30',null,0,i*.45);
-        }
-        line(-14,-15,-13,-9,'#ffc391',2.4);
-        steam(0,-28);
-      });
     }
     function till(){
       shadow(0,-52,39,15);
@@ -406,20 +363,17 @@
       time=opt.time||0;rotation=(opt.rotation||0)&3;rear=rotation>=2;
       c.save();c.translate(x,y);c.lineJoin=c.lineCap='round';
       if(rotation%2)c.scale(-1,1);
-      if(kind==='table')table(opt.dish);
+      if(kind==='table')table(opt.dish,opt.sprite);
       else if(kind==='chair')seat();
       else if(kind==='backrest'){if(rear)seatBack();}
-      else if(['hob','counter','till','pastry','coffee'].includes(kind)){
+      else if(['counter','till','pastry','coffee'].includes(kind)){
         shadow(3,6,75,35);
-        if(kind==='hob')hob();
-        else {
-          counter();
-          if(kind==='till')till();
-          if(kind==='coffee')coffee();
-          if(kind==='pastry')pastry();
-          if(kind==='counter'&&style===1)dishes();
-          if(kind==='counter'&&style===2)bread();
-        }
+        counter();
+        if(kind==='till')till();
+        if(kind==='coffee')coffee();
+        if(kind==='pastry')pastry();
+        if(kind==='counter'&&style===1)dishes();
+        if(kind==='counter'&&style===2)bread();
       }
       c.restore();
     };
@@ -428,6 +382,6 @@
     if(!pens.has(ctx))pens.set(ctx,makePen(ctx));
     pens.get(ctx)(kind,x,y,opt);
   }
-  globalThis.MigaFurniture={draw};
+  globalThis.MigaFurniture={draw,themes};
 })();
 

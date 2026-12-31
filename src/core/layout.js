@@ -15,20 +15,24 @@ function inside({u,v},plots=0){
 }
 const key=p=>p.u*32+p.v;
 const rug=p=>!!catalog.get(p.k)?.rug;
+// Los gatitos de la suerte viven en la barra de la cocina y no ocupan baldosas.
+// Las partidas y las invitaciones anteriores los traen en el plano.
+const lucky=id=>typeof id==='string'&&Object.hasOwn(MigaBalance.luck,id);
+const clearLucky=pieces=>Array.isArray(pieces)?pieces.filter(p=>!p||!lucky(p.k)):pieces;
 const step=(p,r=p.r)=>({u:p.u+directions[r][0],v:p.v+directions[r][1]});
 const make=(k,u,v,r=0,s=0)=>({k,u,v,r,s});
 const table=(u,v,n)=>({...make('table',u,v),n});
 const rotation=(p,q)=>directions.findIndex(([a,b])=>p.u+a===q.u&&p.v+b===q.v);
+// El mozo retira contra la pared de la cocina, en el lugar libre más cercano a este.
+const pass=5;
 const defaults=[
   [2,5,0],[5,5,0],[5,8,1],[8,5,0],[2,8,1],[8,8,1],
   [2,2,0],[8,1,2],[0,4,0],[6,1,0]
 ];
 function base(){
-  const pieces=[make('hob',5,2),make('flores',0,5),make('helecho',0,9),make('pie',9,0),make('helecho',0,0)];
-  for(const [i,k] of ['pastry','pastry','counter','counter','hob','counter','till'].entries()){
-    if(k!=='hob')pieces.push(make(k,i+1,2,0,i===2?1:i===5?2:0));
-  }
-  for(let i=1;i<=8;i++)pieces.push(make(i===7?'coffee':'counter',i,0,0,[0,0,2,0,1,0,1,0,2][i]));
+  const pieces=[make('flores',0,5),make('helecho',0,9),make('pie',9,0),make('helecho',0,0)];
+  // Queda libre el lugar donde el mozo retira los platos.
+  for(let i=1;i<=8;i++)if(i!==pass)pieces.push(make(i===7?'coffee':'counter',i,0,0,[0,0,2,0,1,0,1,0,2][i]));
   for(let n=0;n<4;n++){
     const [u,v,r]=defaults[n],q=step({u,v},r+2);
     pieces.push(table(u,v,n),make('chair',q.u,q.v,r));
@@ -69,19 +73,25 @@ function plan(pieces,plots=0){
     else if(layer.has(key(p)))error='Esa baldosa ya está ocupada.';
     layer.set(key(p),p);
   }
-  const kitchen=pieces.find(p=>p.k==='hob');
-  if(!kitchen)return {error:'Colocá la cocina.',tables:[],live:[],problems,solids,mats};
-  const chef=step(kitchen,(kitchen.r+2)%4),pickup=step(kitchen);
-  if(!inside(chef,plots)||!inside(pickup,plots))error='Girá la cocina. Necesita espacio delante y detrás.';
-  else if(solids.has(key(door))||key(chef)===key(door))error='Dejá la entrada libre.';
-  else if(solids.has(key(chef))||solids.has(key(pickup)))error='Despejá las dos caras de la cocina.';
-  const blocked=new Set([...solids.keys(),key(chef)]);
-  const guests=search(door,blocked,plots),waiter=search(pickup,blocked,plots);
-  const tables=pieces.filter(p=>p.k==='table').sort((a,b)=>a.n-b.n).map(t=>{
+  const placed=pieces.filter(p=>p.k==='table').sort((a,b)=>a.n-b.n);
+  const blocked=new Set(solids.keys());
+  let pickup=null,waiter=()=>null,reached=-1;
+  // Si un mueble encierra ese lugar, sirve el siguiente que llegue a más mesas.
+  for(const u of Array.from({length:10},(_,i)=>i).sort((a,b)=>Math.abs(a-pass)-Math.abs(b-pass))){
+    const spot={u,v:0};
+    if(blocked.has(key(spot)))continue;
+    const route=search(spot,blocked,plots),n=placed.filter(route).length;
+    if(n>reached){pickup=spot;waiter=route;reached=n}
+    if(n===placed.length)break;
+  }
+  if(solids.has(key(door)))error='Dejá la entrada libre.';
+  else if(!pickup)error='Dejá un lugar libre contra la barra de la cocina.';
+  const guests=search(door,blocked,plots);
+  const tables=placed.map(t=>{
     const chairs=pieces.filter(p=>p.k==='chair'&&rotation(p,t)===p.r);
     const arrive=chairs.map(p=>({chair:p,steps:guests(p)})).filter(c=>c.steps).sort((a,b)=>a.steps.length-b.steps.length);
     const service=waiter(t),first=arrive[0];
-    const issue=!chairs.length?'Falta una silla orientada a la mesa.':!first?'La entrada no conecta con la silla.':!service?'El mozo no puede llegar desde la cocina.':'';
+    const issue=!chairs.length?'Falta una silla orientada a la mesa.':!first?'La entrada no conecta con la silla.':!service?'El mozo no puede llegar desde la barra.':'';
     if(issue)problems.push({p:t,issue});
     const chair=first?.chair||chairs[0];
     return {n:t.n,p:t,chair,issue,guestPath:first?[street,...first.steps,center(chair)]:[],path:service||[],distance:service?Math.max(0,service.length-1):0};
@@ -90,10 +100,10 @@ function plan(pieces,plots=0){
   const average=f=>live.length?live.reduce((s,a)=>s+f(a),0)/live.length:0;
   const distance=average(a=>a.distance),walk=average(a=>a.guestPath.length-1);
   if(!error&&!live.length)error=tables.length?'Necesitás al menos una mesa con silla y acceso.':'Colocá una mesa y una silla.';
-  return {kitchen,chef,pickup,solids,mats,tables,live,problems,distance,walk,error};
+  return {pickup,solids,mats,tables,live,problems,distance,walk,error};
 }
 function addTable(pieces,n){
-  const old=plan(pieces),used=new Set([...old.solids.keys(),key(door),key(old.chef),key(old.pickup)]);
+  const old=plan(pieces),used=new Set([...old.solids.keys(),key(door),key(old.pickup)]);
   let best=null;
   function tryAt(u,v,r,preferred){
     const p=table(u,v,n),z=step(p,(r+2)%4);
@@ -111,7 +121,6 @@ function addTable(pieces,n){
 }
 function initial(){
   return [
-    make('hob',5,2),make('counter',4,2),make('counter',6,2,0,2),
     make('helecho',0,9),make('flores',0,5),
     table(3,5,0),make('chair',3,4,0),
     table(6,6,1),make('chair',5,6,1)
@@ -123,23 +132,43 @@ function legacy(count=4){
   for(let n=4;n<count;n++)pieces=addTable(pieces,n);
   return pieces;
 }
+// Los planos anteriores tenían una isla de despacho en el salón. Sus módulos
+// vuelven al inventario y se libera un lugar contra la cocina.
+const modules=['hob','counter','till','pastry','coffee'];
+function clearIsland(pieces,plots=0){
+  if(!Array.isArray(pieces)||pieces.some(p=>!p||!inside(p,plots))||pieces.filter(p=>p.k==='hob').length!==1)return pieces;
+  const cells=pieces.map(p=>key(p)+(rug(p)?'r':''));
+  if(new Set(cells).size!==cells.length)return pieces;
+  const island=new Set([pieces.find(p=>p.k==='hob')]);
+  for(const a of island)for(const b of pieces){
+    if(modules.includes(b.k)&&Math.abs(a.u-b.u)+Math.abs(a.v-b.v)===1)island.add(b);
+  }
+  const rest=pieces.filter(p=>!island.has(p));
+  const wall=rest.filter(p=>p.v===0&&!rug(p)&&!['table','chair'].includes(p.k)).sort((a,b)=>Math.abs(a.u-pass)-Math.abs(b.u-pass));
+  let best=null,most=-1;
+  for(const next of [rest,...wall.map(q=>rest.filter(p=>p!==q))]){
+    const test=plan(next,plots);
+    if(!test.error&&test.live.length>most){best=next;most=test.live.length}
+  }
+  if(best)return best;
+  const basic=rest.filter(p=>['table','chair'].includes(p.k));
+  return plan(basic,plots).error?initial():basic;
+}
 function validate(pieces,capacity,unlocked,plots=0){
   if(!Array.isArray(pieces)||pieces.length>2*(100+16*plots))return false;
   const ids=new Set();
-  let hobs=0;
   for(const p of pieces){
     if(!p||!inside(p,plots)||!Number.isInteger(p.r)||p.r<0||p.r>3||!Number.isInteger(p.s)||p.s<0||p.s>2)return false;
     if(!Object.hasOwn(names,p.k)){
       const item=catalog.get(p.k);
-      if(!item||item.price&&!unlocked.includes(p.k))return false;
+      if(!item||lucky(p.k)||item.price&&!unlocked.includes(p.k))return false;
     }
-    if(p.k==='hob')hobs++;
     if(p.k==='table'){
       if(!Number.isInteger(p.n)||p.n<0||p.n>=capacity||ids.has(p.n))return false;
       ids.add(p.n);
     }
   }
-  return hobs===1&&!plan(pieces,plots).error;
+  return !plan(pieces,plots).error;
 }
 function metrics(p,speed,duration,help,wait=MigaBalance.arrivalWait){
   // Un mozo carga el plato, recorre el camino de ida y vuelve por el mismo pasillo.
@@ -148,6 +177,6 @@ function metrics(p,speed,duration,help,wait=MigaBalance.arrivalWait){
   const demand=p.live.length*60/cycle,delivery=(1+help)*60/roundTrip;
   return {roundTrip,plates:Math.min(demand,delivery),bottleneck:demand>delivery?'Mozos':'Mesas'};
 }
-globalThis.MigaLayout={initial,legacy,extensions,plan,validate,addTable,catalog,names,door,center,key,rug,step,make,inside,rotation,metrics};
+globalThis.MigaLayout={initial,legacy,extensions,plan,validate,clearIsland,lucky,clearLucky,addTable,catalog,names,door,center,key,rug,step,make,inside,rotation,metrics};
 })();
 

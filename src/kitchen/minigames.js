@@ -97,7 +97,62 @@
   function medialunas(g,n){
     const goal=[175,305,240][n]+pick([-18,0,18]),radius=31-4*n;
     let x=64,moving=false;
+    // Solo para el dibujo. El resultado depende siempre de x.
+    let shown=64,speed=0,press=0,drawn=0,lockedAt=null,trail=0;
+    const puffs=[],calm=!!globalThis.document?.body?.classList.contains('reduce');
     g.say('Llevá el palo hasta el verde');
+    function animate(){
+      const dt=cap(g.age-drawn,0,.065);drawn=g.age;
+      const before=shown;
+      shown+=(x-shown)*(1-Math.exp(-dt*26));
+      if(dt)speed+=((shown-before)/dt-speed)*(1-Math.exp(-dt*14));
+      press+=((moving?1:0)-press)*(1-Math.exp(-dt*16));
+      if(g.locked)lockedAt??=g.age;
+      trail+=Math.abs(shown-before);
+      if(trail>9){
+        trail=0;
+        if(!calm)for(let i=0;i<2;i++)puffs.push({x:shown+Math.sign(speed)*20,y:62+Math.random()*106,
+          vx:Math.sign(speed)*(18+Math.random()*34),vy:-10-Math.random()*22,r:2.5+Math.random()*3.5,t:0});
+      }
+      for(const f of puffs){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt}
+      while(puffs.length&&(puffs[0].t>.55||puffs.length>40))puffs.shift();
+    }
+    function pin(){
+      const since=lockedAt===null?0:g.age-lockedAt,won=g.marks.at(-1);
+      const hop=calm||lockedAt===null||!won?0:Math.abs(Math.sin(since*9))*13*Math.exp(-since*3);
+      const shake=calm||lockedAt===null||won?0:Math.sin(since*46)*5*Math.exp(-since*6);
+      // Suelto flota apenas sobre la masa. Al agarrarlo, baja y la aplasta.
+      const lift=(1-press)*(calm||g.locked?3:4+1.6*Math.sin(g.age*4))+hop;
+      const tilt=calm?0:cap(speed/5200,-.07,.07);
+      at(shown+shake+lift*.7,116+lift*1.5,()=>{
+        rect(-7,-103,14,206,8,shadow,null);rect(-20,-77,42,156,15,shadow,null);
+      },tilt);
+      at(shown+shake,116-lift,()=>{
+        for(const d of [-1,1]){
+          rect(-7,d<0?-104:70,14,34,7,'#b36542');
+          line(-2.5,d*96,-2.5,d*84,'#dc9465',2.5);
+        }
+        c.beginPath();c.roundRect(-20,-77,40,152,14);fill('#eaad67');
+        c.save();c.clip();
+        rect(9,-78,12,154,0,'#c9834c',null);rect(4,-78,6,154,0,'#db9858',null);
+        // Las vetas recorren el cilindro según la distancia rodada y se afinan en los bordes.
+        const angle=(shown-64)/20;
+        for(let i=0;i<7;i++){
+          const a=angle+i*TAU/7,face=Math.cos(a);
+          if(face<=.08)continue;
+          const X=Math.sin(a)*19,y=-66+i*37%50,h=54+i*23%42;
+          line(X,y,X,Math.min(66,y+h),'#a8622f',3.3*face);
+          if(i%3===0)oval(X,y+h*.55,3.6*face,7,'#bd7440','#96542a',2*face);
+        }
+        line(-11,-60,-11,50,'#ffdb9bbb',5);
+        c.restore();
+        c.beginPath();c.roundRect(-20,-77,40,152,14);fill(null,ink,3);
+        if(!moving&&!g.locked){
+          const nudge=calm?0:4+4*Math.sin(g.age*5);
+          at(nudge,0,()=>shape('M23 -7 H38 V-16 L55 0 L38 16 V7 H23Z',cream,ink,2.5));
+        }
+      },tilt);
+    }
     function release(){
       if(!moving)return;
       moving=false;g.judge(Math.abs(x-goal)<=radius,x<goal?'Faltó estirar':'¡Muy finita!');
@@ -115,20 +170,25 @@
         // Tabla y harina.
         rect(27,42,346,156,22,'#ce8a52');rect(27,36,346,155,22,'#f4dbb0');
         for(let i=0;i<48;i++)dot(46+i*61%309,50+i*47%128,1+i%3,'#fffcdf');
-        const width=72+(x-64)*.8;
-        oval(60+width/2,119,width/2,55,shadow,null);
-        oval(60+width/2,114,width/2,55,yellow,'#b57237',2.8);
-        oval(60+width/2,109,width/2-8,43,'#ffe89d',null);
+        animate();
+        const width=72+(shown-64)*.8,cx=60+width/2;
+        // La masa cede un poco al apretar y hace una onda junto al palo.
+        const tall=55+press*2-(calm?0:cap(Math.abs(speed)/150,0,3));
+        oval(cx,119,width/2,tall,shadow,null);
+        oval(cx,114,width/2,tall,yellow,'#b57237',2.8);
+        oval(cx,109,width/2-8,tall-12,'#ffe89d',null);
+        c.save();c.beginPath();c.ellipse(cx,114,width/2-2,tall-2,0,0,TAU);c.clip();
+        const wave=cap(speed/26,-9,9);
+        if(Math.abs(wave)>.6)oval(shown+Math.sign(wave)*20,114,Math.abs(wave)+3,tall*.82,'#fff3bf',null);
+        c.restore();
         if(width>95)catFace(58+width*.46,115,.86);
         rect(goal-radius,24,radius*2,179,11,'#66c77f88','#2c8061',3);
         c.setLineDash([5,6]);line(goal,32,goal,196,cream,3);c.setLineDash([]);
-        at(x,116,()=>{
-          rect(-7,-103,14,206,8,'#b36542');rect(-19,-75,41,156,19,shadow,null);
-          rect(-20,-77,40,152,14,'#c9834c');rect(-14,-71,25,138,10,'#eaad67',null);
-          line(-9,-56,-9,42,'#ffd28a',6);line(3,-42,3,58,'#db8d4b',2);
-          rect(-25,-72,50,145,14,null,'#fff3c4',2);
-          if(!moving&&!g.locked)shape('M23 -7 H38 V-16 L55 0 L38 16 V7 H23Z',cream,ink,2.5);
-        });
+        pin();
+        for(const f of puffs){
+          c.globalAlpha=Math.max(0,1-f.t/.55);dot(f.x,f.y,f.r*(1+f.t*1.8),'#fffdf0');
+        }
+        c.globalAlpha=1;
       }
     };
   }
@@ -165,9 +225,48 @@
     const order=shuffle([0,1,2]).slice(0,2+n);
     if(n===2)order.push(pick([0,1,2].filter(a=>a!==order[2])));
     const choices=shuffle([0,1,2]),stack=[];
+    // Solo para el dibujo: vuelo, rebotes y migas. El orden elegido decide el resultado.
+    const flight=.21,crumbs=[],taps=[-9,-9,-9],calm=!!globalThis.document?.body?.classList.contains('reduce');
+    let drawn=0,landed=0,closed=false,reject=null;
+    const squash=(x,y,k,angle,fn)=>{c.save();c.translate(x,y);c.rotate(angle);c.scale(1+k,1-k);fn();c.restore()};
+    const jolt=t=>calm||t<0?0:Math.cos(t*30)*Math.exp(-t*9);
+    function burst(y,count,colors){
+      if(calm)return;
+      for(let i=0;i<count;i++){
+        const side=i%2?1:-1;
+        crumbs.push({x:200+side*(34+Math.random()*34),y:y+8+Math.random()*10,vx:side*(30+Math.random()*75),
+          vy:-40-Math.random()*70,r:1.4+Math.random()*2,color:pick(colors),t:0});
+      }
+    }
+    function animate(){
+      const dt=cap(g.age-drawn,0,.065);drawn=g.age;
+      while(landed<stack.length&&g.age>=stack[landed].time+flight){burst(104-landed*8,6,['#f7dfa9','#e9b468']);landed++}
+      const last=stack.at(-1);
+      if(!closed&&stack.length===order.length&&g.age>=last.time+.37){closed=true;burst(102-stack.length*8,14,['#d98a3c','#f3c46d','#b56633'])}
+      for(const f of crumbs){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=360*dt}
+      for(let i=crumbs.length-1;i>=0;i--)if(crumbs[i].t>.5)crumbs.splice(i,1);
+    }
+    function melt(t){
+      // El queso se derrite por el borde de adelante cuando se cierra el pan.
+      [[-34,9,9],[-14,18,15],[17,19,11],[37,8,13]].forEach(([X,Y,long],i)=>{
+        const h=long*cap(t*3-i*.18,0,1);
+        if(h>1){rect(X-4,Y-5,8,h+7,4,'#ffd046',ink,2);rect(X-3,Y-6,6,6,0,'#ffd046',null)}
+      });
+    }
+    function steam(t){
+      if(calm)return;
+      for(let i=0;i<4;i++){
+        const u=(t*1.1+i*.27)%1,X=[122,280,136,266][i],Y=104-u*34;
+        c.globalAlpha=.85*Math.sin(PI*u)*cap(t*5,0,1);
+        c.beginPath();c.moveTo(X,Y);c.bezierCurveTo(X-9,Y-7,X+9,Y-13,X,Y-21);fill(null,cream,4.5);
+      }
+      c.globalAlpha=1;
+    }
     function say(){g.say('Capa '+(stack.length+1)+' de '+order.length+' · '+names[order[stack.length]])}
     function add(j){
-      if(choices[j]!==order[stack.length]){g.judge(false,'Era '+names[order[stack.length]].toLowerCase());return}
+      if(g.locked)return;
+      taps[j]=g.age;
+      if(choices[j]!==order[stack.length]){reject={ingredient:choices[j],start:82+j*118,time:g.age};g.judge(false,'Era '+names[order[stack.length]].toLowerCase());return}
       stack.push({ingredient:choices[j],start:82+j*118,time:g.age});sound('pop');
       if(stack.length===order.length)g.judge(true);else say();
     }
@@ -176,23 +275,65 @@
       action:add,
       down(x,y){if(y>159)add(cap(Math.floor((x-23)/119),0,2))},
       draw(){
-        plate(202,117,105,45);bread(200,113);
+        animate();
+        const last=stack.at(-1),elapsed=last?g.age-last.time:0;
+        const full=stack.length===order.length,shut=elapsed-.37;
+        const top=landed?g.age-stack[landed-1].time-flight:9;
+        // Cada golpe hunde la pila y la deja temblando; lo de arriba se mueve más.
+        const push=k=>jolt(top)*1.8+(full&&shut>0?jolt(shut)*3:0)*k;
+        const lean=calm?0:Math.sin(top*26)*Math.exp(-top*7)*1.6;
+        const hop=calm||!full||shut<.1?0:Math.abs(Math.sin((shut-.1)*9))*8*Math.exp(-(shut-.1)*4);
+        plate(202,117,105,45);
+        squash(200,113+push(.4)-hop,jolt(top)*.02,0,()=>bread(0,0));
         stack.forEach(({ingredient,start,time},i)=>{
-          const t=cap((g.age-time)/.21,0,1);
-          topping(ingredient,start+(200-start)*t,192-(88+i*8)*t-53*Math.sin(PI*t),.89+.36*t);
+          const age=g.age-time,t=cap(age/flight,0,1),down=age>=flight;
+          const x=start+(200-start)*t+(down?lean*(i+1):0);
+          const y=192-(88+i*8)*t-53*Math.sin(PI*t)+(down?push(.6+i*.15)-hop:0);
+          const spin=calm?0:(start<200?-1:1)*.5*Math.sin(PI*t);
+          squash(x,y,down?jolt(age-flight)*.16:-.1*Math.sin(PI*t),spin,()=>{
+            topping(ingredient,0,0,.89+.36*t);
+            if(ingredient===0&&full&&shut>0)melt(calm?1:shut);
+          });
         });
-        const elapsed=g.age-(stack.at(-1)?.time||0);
-        if(stack.length===order.length&&elapsed>.20)bread(200,102-stack.length*8-32*cap(1-(elapsed-.2)*6,0,1),true);
+        if(full&&elapsed>.20){
+          const fall=cap((elapsed-.2)/.17,0,1);
+          squash(200+(shut>0?lean*stack.length:0),102-stack.length*8-32*(1-fall*fall)+(shut>0?push(1)-hop:0),
+            shut>0?jolt(shut)*.1:0,calm?0:.09*(1-fall),()=>bread(0,0,true));
+          if(shut>0)steam(shut);
+        }
+        if(reject){
+          // El equivocado rebota contra la pila y cae de vuelta hacia su lado.
+          const t=g.age-reject.time,side=reject.start<200?-1:1;
+          if(calm||t<flight){
+            const u=calm?0:t/flight;
+            topping(reject.ingredient,reject.start+(200-reject.start)*u,192-(88+stack.length*8)*u-53*Math.sin(PI*u),.89+.36*u);
+          }else{
+            const u=t-flight;
+            squash(200+side*u*250,104-stack.length*8-120*u+560*u*u,0,side*u*7,()=>topping(reject.ingredient,0,0,1.25));
+          }
+        }
+        for(const f of crumbs){c.globalAlpha=1-f.t/.5;dot(f.x,f.y,f.r,f.color)}
+        c.globalAlpha=1;
         order.forEach((a,i)=>{
-          const X=200+(i-(order.length-1)*.5)*73;
-          rect(X-33,8,66,42,12,i<stack.length?mint:cream,stack.length===i?'#236c51':ink,i===stack.length?4:2);
-          topping(a,X,29,.56);
-          if(i<stack.length)shape('M'+(X+12)+' 19l5 6 11 -12',null,'#2b795c',4);
+          const X=200+(i-(order.length-1)*.5)*73,now=i===stack.length&&!g.locked;
+          const beat=calm||!now?0:.035*(1+Math.sin(g.age*6));
+          squash(X,29,0,0,()=>{
+            c.scale(1+beat,1+beat);
+            rect(-33,-21,66,42,12,i<stack.length?mint:cream,stack.length===i?'#236c51':ink,i===stack.length?4:2);
+            topping(a,0,0,.56);
+            if(i<stack.length){
+              const t=cap((g.age-stack[i].time)/.24,0,1),size=calm?1:t+.5*Math.sin(PI*t);
+              at(17.5,-7.5,()=>shape('M-5.5 -2.5l5 6 11 -12',null,'#2b795c',4),0,size);
+            }
+          });
         });
         choices.forEach((a,i)=>{
-          const X=82+i*118;
-          oval(X,196,53,27,'#fffdf0');oval(X,194,49,22,null,'#d89556',2);
-          topping(a,X,192,.89);
+          const X=82+i*118,t=g.age-taps[i];
+          // El hueco del plato se vuelve a llenar enseguida, con un saltito.
+          const back=calm?1:cap((t-.12)/.2,0,1),size=back+.18*Math.sin(PI*back);
+          const press=calm?0:.07*Math.exp(-t*12),float=calm||g.locked?0:1.3*Math.sin(g.age*2.6+i*1.9);
+          squash(X,196,press,0,()=>{oval(0,0,53,27,'#fffdf0');oval(0,-2,49,22,null,'#d89556',2)});
+          if(size>.02)topping(a,X,192+float,.89*size);
         });
       }
     };
@@ -203,6 +344,67 @@
     let level=0, pouring=false;
     const goal=[.51,.8,.64][n]+pick([-.05,0,.05]),radius=.14-n*.018;
     const y=v=>184-143*v;
+    // Solo para el dibujo. El resultado depende siempre de level.
+    let drawn=0,tip=0,tilt=0,sway=0,wasPouring=false,began=-9,ended=-9,lockedAt=null,cloud=0;
+    const drops=[],clouds=[],calm=!!globalThis.document?.body?.classList.contains('reduce');
+    const blend=(a,b,t)=>'rgb('+a.map((v,k)=>Math.round(v+(b[k]-v)*t)).join()+')';
+    function animate(){
+      const dt=cap(g.age-drawn,0,.065);drawn=g.age;
+      if(pouring!==wasPouring){
+        wasPouring=pouring;
+        if(pouring)began=g.age;else ended=g.age;
+        if(!calm)sway+=pouring?.55:-.8;
+      }
+      if(g.locked)lockedAt??=g.age;
+      tip+=((pouring?1:0)-tip)*(1-Math.exp(-dt*20));
+      // El líquido se hamaca como un resorte y se va calmando.
+      sway+=(-tilt*130-sway*3.6)*dt;tilt=cap(tilt+sway*dt,-.07,.07);
+      if(pouring&&!calm){
+        cloud+=dt;
+        while(cloud>.05){
+          cloud-=.05;
+          clouds.push({x:154+Math.random()*12,y:y(level)+12,vx:-12+Math.random()*130,vy:4+Math.random()*30,r:3+Math.random()*4,t:0});
+          drops.push({x:157,y:y(level)-4,vx:(Math.random()-.5)*90,vy:-45-Math.random()*50,r:1.8+Math.random()*2,t:0});
+        }
+      }
+      for(const f of clouds){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=1-dt;f.vy*=1-2*dt}
+      for(const f of drops){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=330*dt}
+      while(clouds.length&&clouds[0].t>1.1)clouds.shift();
+      while(drops.length&&drops[0].t>.42)drops.shift();
+    }
+    function milk(surface){
+      // La punta del chorro cae al empezar, y la cola termina de caer al soltar.
+      const from=46+(pouring?0:(surface-46)*cap((g.age-ended)/.13,0,1));
+      const to=46+(surface-46)*cap((g.age-began)/.1,0,1);
+      if(began<0||to-from<2)return;
+      const side=[[],[]];
+      for(let i=0;i<=8;i++){
+        const t=i/8,Y=from+(to-from)*t;
+        const X=152+5*Math.sqrt(t)+(calm?0:1.8*t*Math.sin(g.age*17-t*7));
+        const wide=6.5-2*t+(calm?0:.8*Math.sin(g.age*21-t*11));
+        side[0].push([X-wide,Y]);side[1].unshift([X+wide,Y]);
+      }
+      c.beginPath();for(const [X,Y] of side.flat())c.lineTo(X,Y);c.closePath();fill(cream,'#d9a878',1.6);
+    }
+    function steam(){
+      if(calm)return;
+      for(let i=0;i<3;i++){
+        const t=(g.age*.42+i/3)%1,X=190+i*24,Y=38-t*14;
+        c.globalAlpha=.75*Math.sin(PI*t);
+        c.beginPath();c.moveTo(X,Y);
+        c.bezierCurveTo(X-8,Y-6,X+8+4*Math.sin(g.age*2+i),Y-11,X,Y-18);fill(null,cream,4);
+      }
+      c.globalAlpha=1;
+    }
+    function spill(){
+      if(level<1||lockedAt===null)return;
+      const t=cap((g.age-lockedAt)/.55,0,1);
+      [[126,50],[158,92],[211,118],[251,68]].forEach(([X,long],i)=>{
+        const h=8+long*cap(t*1.35-i*.08,0,1);
+        rect(X-6,42,12,h,6,'#f7dfb9','#c98d5c',2);
+      });
+      oval(193,41-3*t,77,13,cream,ink,2.6);
+    }
     g.controls(['Servir leche']);
     g.say('Mantené apretado para servir');
     return {
@@ -219,41 +421,72 @@
         if(level>=1){pouring=false;level=1;g.judge(false,'¡Se rebalsó!')}
       },
       draw(){
+        animate();
+        const top=y(level),angle=calm?0:tilt;
+        const since=lockedAt===null?0:g.age-lockedAt,won=g.locked&&g.marks.at(-1);
+        const joy=won&&!calm?Math.abs(Math.sin(since*10))*5*Math.exp(-since*2.5):0;
         plate(201,191,126,34);
         rect(247,72,59,88,29,cream);
         rect(252,88,39,56,18,'#f0b473');
         const cup='M117 43H269L256 176Q254 202 193 202T130 176Z';
         shape(cup,'#fce4be');
+        oval(193,43,75,13,'#efcfa6',null);
         c.save();c.clip(new Path2D(cup));
-        rect(116,y(level),157,184,0,'#b36b44',null);
-        if(pouring){
-          const x=152+4*Math.sin(g.age*10);
-          shape('M144 45L161 45L'+(x+8)+' '+y(level)+'h-19Z',cream,null);
+        // El café se aclara de a poco con la leche.
+        rect(116,top,157,184,0,blend([128,70,42],[205,146,97],cap(level*1.15,0,1)),null);
+        for(const f of clouds){
+          c.globalAlpha=.24*Math.sin(PI*cap(f.t/1.1,0,1));
+          if(f.y>top)oval(f.x,f.y,f.r*(1.3+f.t*3),f.r*(.6+f.t*.8),cream,null);
         }
-        oval(193,y(level),74,13,level>0?'#f7c38e':'#965133',ink,2);
-        if(level>.02)oval(192,y(level)-2,58,10,cream,null);
-        if(level>.16)oval(192,y(level)-2,40,6,'#e8ab79',null);
+        c.globalAlpha=1;
+        at(193,top,()=>{
+          oval(0,0,74,13,level>0?'#f7c38e':'#965133',ink,2);
+          if(level>.02){
+            const grow=cap(level*7,.25,1);
+            oval(-1,-2,58*grow,10*grow,cream,null);
+            // Dos brazos de espuma giran más rápido mientras cae la leche.
+            c.save();c.scale(1,.18);
+            const turn=calm?0:g.age*1.1+level*7;
+            for(let k=0;k<2;k++){
+              c.beginPath();
+              for(let i=0;i<=16;i++){
+                const a=turn+k*PI+i*.24,R=(6+i*2.7)*grow;
+                c.lineTo(Math.cos(a)*R,Math.sin(a)*R-10);
+              }
+              fill(null,'#dc9a68',7*grow);
+            }
+            c.restore();
+          }
+          // Ondas que se abren desde donde cae el chorro.
+          if(pouring&&!calm)for(let k=0;k<2;k++){
+            const t=(g.age*2.4+k/2)%1;
+            c.globalAlpha=1-t;oval(-36,0,7+t*24,2+t*6,null,'#c98350',2);
+          }
+          c.globalAlpha=1;
+        },angle);
         line(135,54,143,162,'#fffad67a',7);
         c.restore();
         shape(cup,null);
         oval(193,43,76,14,null,ink,3.3);
-        if(pouring){
-          shape('M144 44Q159 39 160 55H144Z',cream,null);
-          for(let j=0;j<3;j++)dot(136+j*14,y(level)-14-6*Math.sin(g.age*15-j*3),4,cream);
-        }else if(level===0)oval(193,43,75,13,'#dba882',ink,2.5);
+        steam();
+        milk(top);
+        for(const f of drops){c.globalAlpha=1-f.t/.42;dot(f.x,f.y,f.r,cream,'#d9a878',1)}
+        c.globalAlpha=1;
+        spill();
         // La regla a la derecha deja leer el borde del café incluso con el dedo sobre la taza.
         rect(313,32,32,161,12,cream,ink,2.5);
         rect(315,y(goal+radius),28,286*radius,4,mint,'#31775c',2.5);
         for(let i=0;i<=10;i++)line(343,y(i/10),i%5?336:329,y(i/10),ink,1.8);
         c.setLineDash([6,6]);line(179,y(goal),314,y(goal),teal,3);c.setLineDash([]);
         shape('M274 '+(y(level)-9)+'h39l14 9-14 9h-39Z',gold);
-        at(pouring?104:70,pouring?42:48,()=>{
+        const bob=calm||g.locked?0:(1-tip)*1.8*Math.sin(g.age*3);
+        at(70+34*tip,48-6*tip+bob,()=>{
           rect(-51,-18,51,46,17,'#7bb9b3');rect(-41,-10,27,25,7,'#edb873');
           shape('M-29 -17Q-35 -29 -16 -29H45L55 -18L37 -13L34 28Q28 39 -18 33Q-33 32 -29 13Z','#89ccbb');
           oval(2,-23,38,8,cream,ink,2);
           catFace(2,8,.65);
-        },pouring?.38:0,.83);
-        if(level>.08)catFace(193,166,.75);
+        },.38*tip+(pouring&&!calm?.015*Math.sin(g.age*19):0),.83);
+        if(level>.08)catFace(193,166-joy,.75);
       }
     };
   }

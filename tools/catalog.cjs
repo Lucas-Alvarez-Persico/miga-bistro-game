@@ -8,7 +8,7 @@ const project = path.resolve(__dirname, '..');
 // al mismo plato o vecino aunque se ordenen las filas en una planilla.
 const recipes = 'medialunas tostado cafe flan empanadas noquis milanesa torta'.split(' ');
 const neighbors = 'coco olivia tito frida mochi simon mora pepo lola pancho nina churro'.split(' ');
-const furniture = 'table chair hob counter till pastry coffee'.split(' ');
+const furniture = 'table chair counter till pastry coffee'.split(' ');
 const finishes = 'floor0 floor1 floor2 lamps0 lamps1 lamps2 cloth0 cloth1 cloth2 theme0 theme1 theme2 theme3'.split(' ');
 const passives = 'income speed cooking charge rush tips'.split(' ');
 // Ilustraciones disponibles en decor.js. Las nuevas pueden usar cualquier PNG/WebP.
@@ -131,6 +131,25 @@ function loadSprite(root, row, builtins, images) {
   return sprite;
 }
 
+// Las otras vistas de un mueble se suman solas si están junto a su imagen.
+function loadViews(root, row, images) {
+  const sprite = row.fields.sprite, end = path.extname(sprite), stem = sprite.slice(0, -end.length);
+  for (const style of ['', '-1', '-2']) for (const part of ['', '-atras', '-florero']) {
+    const name = stem + style + part + end;
+    if (fs.existsSync(path.join(root, name))) loadSprite(root, {...row, fields:{sprite:name}}, [], images);
+  }
+}
+
+// El paisaje, la cocina, los gatos por partes, los pisos y lo que cuelga de las paredes no salen de una planilla. Alcanza con dejar el archivo en su carpeta.
+function loadFolder(root, folder, images) {
+  if (!fs.existsSync(path.join(root, folder))) return;
+  for (const file of fs.readdirSync(path.join(root, folder)).sort()) {
+    if (!/\.(png|webp)$/i.test(file)) continue;
+    const sprite = folder + '/' + file;
+    loadSprite(root, {fields:{sprite}, fail(_, message) { throw Error(sprite + ' · ' + message); }}, [], images);
+  }
+}
+
 function order(records, pinned, file) {
   const byId = new Map(records.map(record => [record.id, record]));
   const first = pinned.map(id => {
@@ -172,6 +191,7 @@ function buildCatalog(root = project) {
     const customFurniture = kind === 'furniture' && !furniture.includes(id);
     const item = common(row, kind === 'decor' ? drawings
       : customFurniture ? ['counter','pastry','coffee','till'] : [id]);
+    if (kind === 'furniture' && !item.sprite.startsWith('builtin:')) loadViews(root, row, images);
     if (initial && item.level !== 1) row.fail('nivel', 'el acabado inicial debe estar en nivel 1.');
     return {...item, group, price, rug, points, kind};
   });
@@ -194,6 +214,7 @@ function buildCatalog(root = project) {
     tip: row.number('propina', 1, 5, true)
   })), neighbors, 'clientes');
   if (!guests.some(g => g.level === 1)) throw Error('data/clientes.csv · debe existir algún cliente de nivel 1.');
+  for (const name of ['escenario', 'cocina', 'gatos', 'pared', 'pisos', 'adornos/partes']) loadFolder(root, 'assets/sprites/' + name, images);
   return {items, dishes, guests, images};
 }
 

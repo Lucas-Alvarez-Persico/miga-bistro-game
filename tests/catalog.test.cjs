@@ -57,7 +57,7 @@ test('la edición del juego coincide con los tres CSV y conserva los índices hi
   assert.deepEqual(generated(project), catalog, 'Regenerá con node tools/catalog.cjs');
   const {items, dishes, guests} = catalog;
   assert.ok(items.filter(item => item.kind === 'decor').length >= 60);
-  assert.equal(items.filter(item => item.kind === 'furniture').length, 7);
+  assert.equal(items.filter(item => item.kind === 'furniture').length, 6);
   assert.equal(items.filter(item => item.kind === 'finish').length, 13);
   assert.ok(items.every(item => typeof item.rug === 'boolean'));
   assert.deepEqual(dishes.slice(0, 8).map(d => d.id),

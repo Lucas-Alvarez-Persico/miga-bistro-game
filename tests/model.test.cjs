@@ -283,7 +283,7 @@ test('Una copia JSON conserva el nombre, los ajustes, los ingresos y las propina
 test('Importar rechaza campos fuera de rango y copias incompletas o mal formadas', () => {
   const state = fresh();
   for (const fields of [{ plots: upgrades.plots[1].length + 1 }, { cash: -1 }, { recipes: [] }, { featured: 7 },
-    { version: 5 }, { chef: 2 }, { waiter: -1 }, { xp: -1 }, { name: {} }, { known: ['invalido'] }, { theme: 7 }, { sold: null }, { stock: {} }, { stock:{...state.stock,chair:1} }, { floor: 1 }, { layout: null }]) {
+    { version: 6 }, { chef: 2 }, { waiter: -1 }, { xp: -1 }, { name: {} }, { known: ['invalido'] }, { theme: 7 }, { sold: null }, { stock: {} }, { stock:{...state.stock,chair:1} }, { floor: 1 }, { layout: null }]) {
     assert.equal(Miga.parseSave(JSON.stringify({ ...state, ...fields })), null);
   }
   for (const raw of ['', '{', 'null', '{}', '[]']) assert.equal(Miga.parseSave(raw), null);

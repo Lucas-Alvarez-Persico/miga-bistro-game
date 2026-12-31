@@ -863,6 +863,109 @@ register('trofeo',()=>{
   shineAt(-29,-104,8+Math.sin(time*3)*2);shineAt(18,-73,5+Math.cos(time*3))
 });
 
-globalThis.MigaDecor={draw};
+// Sombra y luz de los adornos que usan una imagen.
+const glows={vela:[-61,33],luna:[-78,50],cristal:[-69,50],pie:[-84,48],hongo:[-38,44],farol:[-93,40],papel:[-76,50]};
+function ground(ctx,id,x,y,width){
+  c=ctx;at(x,y,()=>{shadow(width,width*.34);if(glows[id])halo(0,...glows[id])});
+}
+// Lo que se mueve en los adornos que usan una imagen. Va encima de ella, en las
+// mismas unidades: dos píxeles de la imagen por unidad y el origen en el pie.
+// Cada parte puede tener su imagen en adornos/partes. Si falta, se dibuja por código.
+const part=(name,x,y,paint,scale=1,angle=0,wide=scale)=>{
+  c.save();c.translate(x,y);if(angle)c.rotate(angle);c.scale(wide,scale);
+  if(!MigaSprites.part(c,name))paint();
+  c.restore();
+};
+// Un pez que va y viene, y se da vuelta en cada punta. slope sigue la inclinación del vidrio.
+function swim(name,x,y,size,reach,speed,color,slope=0,phase=0){
+  const a=time*speed+phase,dx=Math.sin(a)*reach,way=Math.max(-1,Math.min(1,Math.cos(a)*5));
+  part(name,x+dx,y+dx*slope+Math.sin(time*2+phase)*1.6,()=>fish(0,0,1,color),size,slope*.6*way,size*(way||.01));
+}
+function pour(d,x,y){
+  arc(d,'#4d8f9a',5);arc(d,'#a8dfe4',3);
+  c.save();c.setLineDash([5,9]);c.lineDashOffset=-time*26;arc(d,cream,1.6);c.restore();
+  const f=time*.9%1;c.save();c.globalAlpha*=1-f;oval(x,y,4+f*6,1.6+f*2.2,null,cream,1.3);c.restore();
+}
+const motion={
+  vela:()=>part('llama',0,-55,()=>{
+    path('M-6 2Q-10 -5 1 -20Q12 -7 6 2Q0 9 -6 2Z',melon);dot(0,-3,4,7,gold)
+  },1+Math.sin(time*6)*.06,.09*Math.sin(time*4)),
+  chimenea:()=>{
+    c.save();c.globalAlpha*=.8+Math.sin(time*5)*.12;halo(-7,-28,30);c.restore();
+    part('fuego',-7,-20,()=>{
+      path('M-3 0Q-19 -3 -12 -24L-8 -19L0 -40Q5 -34 6 -19L13 -27Q20 -4 4 0Z',red);
+      path('M0 0Q-12 -1 -1 -24Q12 -4 0 0Z',gold,null)
+    },.78+Math.cos(time*7)*.05,.04*Math.sin(time*5),.78)
+  },
+  luna:()=>at(16,-110,()=>{
+    line(0,0,0,16,trim,1.5);
+    part('estrella',0,28,()=>poly([-4,-6,0,-14,4,-6,13,-5,7,1,8,10,0,6,-8,10,-7,1,-13,-5],light),.85)
+  },1,.12*Math.sin(time*2)),
+  neon:()=>{
+    // El tubo respira y cada tanto parpadea.
+    const g=c.createRadialGradient(0,-68,4,0,-68,38);
+    g.addColorStop(0,'#ff8fb6');g.addColorStop(1,'#ff8fb600');
+    c.save();c.globalAlpha*=time%7>6.85?0:.2+Math.sin(time*2.4)*.09;c.globalCompositeOperation='screen';dot(0,-68,38,38,g);c.restore();
+    shineAt(-29,-97,4+Math.sin(time*3)*2)
+  },
+  cristal:()=>{
+    const a=time*.85;oval(Math.sin(a)*24,-69+Math.cos(a)*27,3,3,gold,trim,1.4);
+    shineAt(-19,-90,5+Math.sin(time*2)*1.6);shineAt(17,-48,4+Math.cos(time*2.6)*1.4)
+  },
+  espresso:()=>{at(-20,-62,()=>steam(0,0),.8);at(2,-52,()=>steam(0,0),.8)},
+  pochoclo:()=>{
+    for(let k=0;k<5;k++){
+      const f=(time*.8+k*.37)%1,x=-13+k*6;
+      oval(x+(k-2)*f*3,-52+k*2.4-Math.sin(f*pi)*11,2.7,2.4,k%2?cream:'#ffe9a8','#b8772f',1.1)
+    }
+  },
+  pecera:()=>{swim('pez',0,-33,.95,9,1.1,melon);bubbles(16,-24,3)},
+  acuario:()=>{
+    swim('pez',-15,-66,.8,11,.9,melon,.47);swim('pez-dorado',-11,-50,.58,12,1.3,gold,.47,2);
+    bubbles(-28,-58,3)
+  },
+  fuente:()=>{
+    for(const k of [-1,1])at(0,0,()=>{c.scale(k,1);pour('M20 -58Q28 -55 25 -13',25,-12)});
+    pour('M15 -73Q22 -79 20 -65',19,-65)
+  },
+  jacaranda:()=>{
+    for(let i=0;i<4;i++){
+      const f=(time*.24+i*.27)%1;
+      c.save();c.globalAlpha*=Math.min(1,(1-f)*4,f*8);
+      oval((i%2?-1:1)*(16+i*3+Math.sin(f*11)*6),-58+f*56,3.4,1.9,'#c79be0','#7d4f9c',.9,f*8);c.restore()
+    }
+  },
+  cama:()=>{
+    for(let j=0;j<2;j++){
+      const f=(time*.35+j*.5)%1;
+      c.save();c.globalAlpha*=Math.min(1,f*5,(1-f)*3);
+      at(-6-f*8,-50-f*24,()=>arc('M-4 -4H4L-4 4H4',jade,2.8),.7+f*.7);c.restore()
+    }
+  },
+  mate:()=>at(13,-40,()=>steam(0,0),.9),
+  rascador:()=>at(-29,-79,()=>{
+    line(0,0,0,26,trim,1.6);part('ovillo',0,33,()=>yarn(0,0,1,rose),.5)
+  },1,.17*Math.sin(time*2)),
+  obelisco:()=>shineAt(-15,-96,5+Math.sin(time*2)*1.5),
+  trofeo:()=>{shineAt(-26,-92,6+Math.sin(time*3)*2);shineAt(13,-62,4+Math.cos(time*3)*1.5);shineAt(9,-116,3.5+Math.sin(time*2.3)*1.5)},
+  'gato-diamante':()=>{
+    for(const [x,y,n] of [[-24,-24,0],[27,-84,2],[-20,-92,4]])shineAt(x,y,5+2*Math.sin(time*3+n))
+  }
+};
+// Lo que va detrás de la imagen: el brazo con que saludan los gatitos de la suerte.
+const wave=(name,body,belly,ear)=>()=>part('brazo-'+name,-15,-33,()=>{
+  rect(-8,-33,16,36,7,body);oval(0,-34,10,10,belly);paw(0,-33,.56,ear)
+},1,-.45-.15*Math.cos(time*4));
+const behind={
+  'gato-cobre':wave('cobre','#d98a5b','#f3bd93','#a9542f'),suerte:wave('plata','#cfd8dd','#f3f7f7','#8b9aa5'),
+  'gato-oro':wave('oro','#ffcb45','#fff0a8','#d98a22'),'gato-diamante':wave('diamante','#bdeff5','#f4feff','#76b9dc')
+};
+function animate(ctx,id,x,y,flip,seconds,back){
+  const move=(back?behind:motion)[id];
+  if(!move)return;
+  c=ctx;time=seconds;
+  c.save();c.translate(x,y);if(flip)c.scale(-1,1);c.lineCap=c.lineJoin='round';move();c.restore();
+}
+globalThis.MigaDecor={draw,ground,animate};
 })();
 

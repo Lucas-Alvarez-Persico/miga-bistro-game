@@ -19,14 +19,29 @@
   // Cada contratación automatiza un paso del servicio. Antes lo hace el jugador.
   const hires = ['waiter', 'chef', 'cashier'];
   const needs = {cook:'chef', run:'waiter', help:'waiter'};
+  // La cocina tiene tres secciones. Cada una arranca con el equipo más simple
+  // y mejora solo los platos que se preparan en ella.
+  const stations = {
+    dough: {name:'Masas', tiers:['Palo de amasar','Amasadora de mesa','Laminadora','Obrador profesional'],
+      minis:['medialunas','empanadas','noquis','torta']},
+    oven: {name:'Horno', tiers:['Horno sencillo','Horno de convección','Horno de barro','Horno de tres pisos'],
+      minis:['tostado','flan','milanesa']},
+    coffee: {name:'Cafetería', tiers:['Cafetera sencilla','Espresso de un grupo','Espresso de dos grupos','Máquina de barista'],
+      minis:['cafe']}
+  };
+  const equipment = {speed:.15, value:.08, tips:.06};
+  const stationOf = mini => Object.keys(stations).find(k => stations[k].minis.includes(mini)) || 'oven';
   const upgrades = {
     waiter: ['Tito, el mozo', [120], [2]],
     chef: ['Coco, el chef', [400], [3]],
     cashier: ['Olivia, la cajera', [1_500], [4]],
-    cook: ['Cocina', costs(100), training],
+    cook: ['Ritmo del chef', costs(100), training],
     run: ['Servicio', costs(120), training],
     help: ['Segundo mozo', [4_800], [3]],
     jar: ['Frasco de propinas', [800, 8_500, 42_000, 185_000], [2, 3, 4, 6]],
+    dough: ['Masas', [260, 7_500, 95_000], [2, 4, 6]],
+    oven: ['Horno', [450, 12_000, 140_000], [3, 5, 7]],
+    coffee: ['Cafetería', [320, 9_000, 110_000], [2, 4, 6]],
     plots: ['Ampliación de 4 × 4', [3_200, 48_000, 310_000], [3, 5, 7]]
   };
 
@@ -45,11 +60,12 @@
   const levels = [0, 10, 30, 100, 280, 700, 1_600, 3_300];
 
   // La fama depende del salón actual. Cada nivel acerca más rápido a los
-  // clientes, y el mejor gato de la suerte colocado multiplica ese ritmo.
+  // clientes, y el mejor gatito de la suerte comprado multiplica ese ritmo.
   const fame = [0, 25, 60, 110, 180, 270, 380, 500];
   const fameBonus = .15;
   const famePicks = 2;
   const arrivalWait = 18;
+  // Van de menor a mayor: hay que comprar cada uno para llegar al siguiente.
   const luck = {'gato-cobre':1.1, suerte:1.2, 'gato-oro':1.35, 'gato-diamante':1.5};
   const openingCost = 5_000_000;
   const openingPlates = 4_500;
@@ -76,7 +92,7 @@
     ['Conseguí una estrella', 'stars', 1, 550, 'Abrí tu próximo bistró desde Barrio.']
   ];
   globalThis.MigaBalance = {
-    menu, themes, hires, needs, upgrades, levels, errands, dishCap, dishCost,
+    menu, themes, hires, needs, stations, equipment, stationOf, upgrades, levels, errands, dishCap, dishCost,
     dishMultiplier, fame, fameBonus, famePicks, arrivalWait, luck, openingCost, openingPlates, bonusPerStar
   };
 })();

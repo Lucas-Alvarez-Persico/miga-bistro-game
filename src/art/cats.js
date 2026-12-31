@@ -13,12 +13,12 @@
     ['#b5b6b8', '#736e75', '#fff5e6', '#ad87c5', '#f8ca66', 'tiger',   'specs'],
     ['#fbd9ac', '#77514a', '#fce8c8', '#f27d53', '#fae9ba', 'point',   'scarf'],
     ['#fff9e8', '#f3c9b6', WHITE,     '#5888b9', '#e8534d', 'plain',   'beret'],
-    ['#faf0de', '#817682', '#fff8e7', '#f7ac4b', '#7ca855', 'patch',   'cap'],
-    ['#636486', '#46405b', '#bbb7d7', '#8f79cb', '#ffd458', 'moon',    'ribbon'],
+    ['#faf0de', '#817682', '#fff8e7', '#f7ac4b', '#7ca855', 'patch',   'scarf'],
+    ['#636486', '#46405b', '#bbb7d7', '#8f79cb', '#75529c', 'night',   'galera'],
     ['#a96040', '#733c2e', '#ffda9e', '#8ba957', '#ffbd56', 'tux',     'bell'],
     ['#ffce90', '#f09462', MILK,      '#fc936e', '#fff9df', 'tiger',   'flower'],
     ['#eaaa66', '#a95b36', '#fff0c7', '#36a398', '#ffbb54', 'spots',   'specs'],
-    ['#fff5df', '#54495a', WHITE,     '#e35f4c', '#4d92b4', 'patch',   'cap']
+    ['#fff5df', '#54495a', WHITE,     '#e35f4c', '#4d92b4', 'patch',   'scarf']
   ].map(([fur, mark, bib, coat, trim, pattern, hat]) => ({ fur, mark, bib, coat, trim, pattern, hat }));
 
   const paths = new Map();
@@ -47,10 +47,18 @@
     if (tilt) c.rotate(tilt);
   }
 
+  // Un personaje con ilustración usa estas mismas poses. Cada parte es una imagen
+  // con el origen en su articulación. Mientras falte alguna, queda el dibujo por código.
+  let skin = null;
+  const armLength = 15, crew = { 1: 'olivia', 2: 'tito', 8: 'lola' };
+  // Los clientes, en el orden de cast. Coco, Olivia, Tito y Lola vienen de civil en su día libre.
+  const guests = ['coco', 'olivia', 'tito', 'frida', 'mochi', 'simon', 'mora', 'pepo', 'lola', 'pancho', 'nina', 'churro'];
+
   // Cuerpo y vestuario
   function tail(c, p, t, running, happy) {
     const tip = p.pattern === 'patch' || p.pattern === 'point' || p.pattern === 'calico' ? p.mark : p.fur;
     sprite(c, -10, -14, (running ? .18 : .1) * sin(t * (running ? 8 : 3)) + (happy ? .28 : 0));
+    if (skin) { skin(c, 'cola'); c.restore(); return; }
     const curl = 'M1 0 C-10 5 -23 2 -23 -7 Q-23 -15 -28 -14';
     line(c, curl, INK, 15);
     line(c, curl, tip, 10.7);
@@ -67,6 +75,7 @@
       const step = stride * side;
       const height = max(0, lift * side);
       sprite(c, side * 9 + step * 8 + (seated ? 4 : 0), -6 - height * 5, -step * .26);
+      if (skin) { skin(c, 'pata'); c.restore(); continue; }
       const color = p.pattern === 'point' ? p.mark : p.bib;
       paint(c, 'M-7 -8 L5 -8 L6 -3 Q10 -1 7 3 Q4 6 -4 5 Q-8 4 -7 -1 Z', color);
       fill(c, 'M-6 -7 L5 -7 L5 -3 Q0 0 -6 -2Z', SHADE);
@@ -75,6 +84,7 @@
     }
   }
   function body(c, p, chef, waiter, back, seated) {
+    if (skin) return skin(c, back ? 'espalda' : 'cuerpo');
     const cloth = chef ? WHITE : waiter ? '#288679' : p.coat;
     const shape = 'M-15 -38 Q-22 -23 -19 -12 Q-16 -7 2 -7 Q18 -7 20 -13 Q21 -24 15 -38Z';
     fill(c, shape, cloth);
@@ -95,9 +105,6 @@
         line(c, 'M-8 -36 L6 -18 L17 -36', '#174e4a');
         oval(c, 6, -14, 1.8, 1.8, '#f9c565');
       }
-    } else if (p.hat === 'cap') {
-      fill(c, 'M-21 -17 H-12 V-36 H-7 V-24 H10 V-36 H15 V-17 H23 V-6 H-21Z', p.trim);
-      for (const x of [-9.5, 12.5]) oval(c, x, -22, 1.7, 1.7, WHITE);
     } else if (p.hat === 'beret' || p.hat === 'scarf') {
       line(c, 'M-21 -16 Q0 -10 21 -16 M-22 -24 Q0 -18 22 -24', MILK, 3);
     } else {
@@ -120,6 +127,7 @@
     oval(c, -1, -.4, 1, .8, GLINT);
   }
   function collar(c, p, chef, waiter, back) {
+    if (skin) return;
     if (chef || (!waiter && p.hat === 'scarf')) {
       const color = chef ? '#f45140' : p.trim;
       paint(c, 'M-15 -37 Q0 -31 17 -37 L15 -31 Q5 -25 -13 -31Z', color, INK, 1.8);
@@ -165,8 +173,6 @@
       if (!back) fill(c, 'M-18 0 C-16 -10 -6 -11 4 -8 Q11 -5 17 -9 Q30 -12 31 1 C34 17 19 25 6 22 Q-20 21 -18 0Z', mark);
     } else if (pattern === 'tux' && !back) {
       fill(c, 'M-29 23 Q-24 14 -13 13 Q0 13 3 -1 Q8 -16 13 0 Q16 11 28 13 Q34 14 35 22 L32 32 H-23Z', bib);
-    } else if (pattern === 'moon' && !back) {
-      fill(c, 'M10 -20 C-1 -19 2 -7 10 -8 Q15 -8 16 -13 C9 -9 6 -18 10 -20Z', '#ffda85');
     }
   }
   function ears(c, p, back) {
@@ -193,7 +199,7 @@
     c.restore();
   }
   function face(c, p, state, open, accessory) {
-    const dark = p.pattern === 'tux' || p.pattern === 'moon' || p.pattern === 'point';
+    const dark = p.pattern === 'tux' || p.pattern === 'night' || p.pattern === 'point';
     const patch = p.pattern === 'calico' || p.pattern === 'patch';
     const blue = p.pattern === 'point';
     const lightLines = dark ? '#ffe4ba' : '#704338';
@@ -204,7 +210,7 @@
     line(c, 'M32 8 L39 6 M32 12 L38 14', lightLines, 1.55);
     const brow = 'M-10 -6 Q-7 -8 -4 -7 M18 -7 Q21 -8 23 -6';
     if (dark) line(c, brow, '#f3c380', 2);
-    if (blue || p.pattern === 'moon') oval(c, 10, 13, 11.5, 7.2, p.bib);
+    if (blue || p.pattern === 'night') oval(c, 10, 13, 11.5, 7.2, p.bib);
     eye(c, -6.6, 3.4, state, false, dark || patch, blue);
     eye(c, 21.1, 3.1, state, true, dark, blue);
     if (open) {
@@ -254,11 +260,13 @@
         line(c, 'M-14 -4 Q-11 -6 -6 -6', GLINT, 2.8);
         c.restore();
         break;
-      case 'cap':
-        paint(c, 'M-23 -18 Q-19 -37 0 -36 Q20 -35 23 -18 Q0 -21 -23 -18Z', p.trim);
-        line(c, 'M-12 -21 Q-12 -31 0 -35 Q10 -32 10 -21', GLINT, 1.7);
-        oval(c, 0, -36, 3.6, 2, p.trim, INK, 1.7);
-        if (!back) paint(c, 'M-14 -19 Q13 -25 28 -16 Q33 -13 27 -11 Q12 -8 -14 -19Z', p.trim);
+      case 'galera':
+        sprite(c, -6, -25, -.2);
+        paint(c, 'M-10 -1 L-11 -16 Q0 -19 11 -16 L10 -1Z', p.trim);
+        fill(c, 'M-10 -6 Q0 -3 10 -6 L10 -1 H-10Z', '#ffd458');
+        paint(c, 'M-18 0 Q0 -5 18 0 Q17 5 0 5 Q-17 5 -18 0Z', p.trim);
+        line(c, 'M-6 -13 L-6 -7', GLINT, 2.2);
+        c.restore();
         break;
     }
   }
@@ -281,6 +289,7 @@
   // Una sola textura por expresión. El cuerpo, las patas y la utilería se mueven por separado.
   const portraits = new Map();
   function drawHead(c, p, back, accessory, state, open) {
+    if (skin) return skin(c, back ? 'nuca' : open && skin.happy ? 'feliz' : state === 'open' ? 'cabeza' : 'guino');
     const doc = c.canvas?.ownerDocument;
     if (!doc) return portrait(c, p, back, accessory, state, open);
     const key = cast.indexOf(p) + accessory + (back ? 'back' : state + Number(open));
@@ -306,6 +315,12 @@
     const shoulderX = side * 15, shoulderY = -28;
     const dx = x - shoulderX, dy = y - shoulderY;
     const length = Math.sqrt(dx * dx + dy * dy);
+    if (skin) {
+      sprite(c, shoulderX, shoulderY, Math.atan2(dy, dx) - PI / 2);
+      skin(c, 'brazo');
+      c.restore();
+      return;
+    }
     const cloth = chef || waiter ? WHITE : p.coat;
     const fur = p.pattern === 'point' ? p.mark : p.bib;
     sprite(c, shoulderX, shoulderY, Math.atan2(dy, dx));
@@ -326,6 +341,7 @@
     c.restore();
   }
   function tray(c) {
+    if (skin) return skin(c, 'bandeja');
     oval(c, 0, 0, 29, 7.5, '#a2c4ce', INK, 2.1);
     oval(c, 0, -2, 28.5, 6.4, WHITE, INK, 1.8);
     oval(c, 0, -24, 4.2, 3.7, '#ffc94c', INK, 1.9);
@@ -335,12 +351,18 @@
     line(c, 'M-18 -2 Q-8 1 10 -1', GLINT, 1.6);
   }
   function spoon(c, wood) {
+    if (skin) return skin(c, wood ? 'cuchara' : 'cubierto');
     const color = wood ? '#d18a48' : '#a8cbd2';
     line(c, 'M0 5 V-20', INK, 7.2);
     line(c, 'M0 5 V-20', color, 3.3);
     oval(c, 0, -24, 6.4, 8.6, color, INK, 2);
     oval(c, 0, -24.3, 3.3, 5.8, wood ? '#995632' : WHITE);
     if (wood) line(c, 'M-3 -29 Q-1 -31 1 -30', GLINT, 1.4);
+  }
+  // El brazo ilustrado no se estira: la mano derecha queda a su alcance.
+  function within(x, y) {
+    const reach = armLength / Math.hypot(x - 15, y + 28);
+    return [15 + (x - 15) * reach, -28 + (y + 28) * reach];
   }
   function cat(c, x, y, options = {}) {
     const {
@@ -351,6 +373,8 @@
     const chef = role === 'chef', waiter = role === 'waiter';
     const running = action === 'walk' || action === 'carry', seated = action === 'sit' || action === 'eat';
     const happy = action === 'cheer', eating = action === 'eat', cooking = action === 'cook', carry = action === 'carry';
+    const actor = chef ? !back && 'coco' : waiter ? crew[variant] : 'cliente-' + guests[cast.indexOf(p)];
+    skin = actor ? window.MigaSprites?.puppet?.(actor) : null;
     const t = time + variant * 1.73;
     const stride = running ? sin(t * 11) : 0;
     const lift = running ? cos(t * 11) : 0;
@@ -379,17 +403,20 @@
       arm(c, p, chef, waiter, seated ? -11 : -19 + stride * 8, seated ? -23 : -16 - stride * stride * 4, -1);
       let handX = 19 - stride * 7, handY = -17 - stride * stride * 4;
       if (carry) {
-        handX = 36;
+        // El brazo ilustrado no se estira: la bandeja se acerca a la mano.
+        handX = skin ? 29.5 : 36;
         handY = -25 + stride;
       } else if (cooking) {
         handX = 33 + 7 * stir;
         handY = -22 - 4 * cos(t * 6.8);
+        if (skin) [handX, handY] = within(handX, handY);
         sprite(c, handX, handY, .55 + .23 * stir);
         spoon(c, true);
         c.restore();
       } else if (eating) {
         handX = 27 - 4 * bite;
         handY = -18 - bite * 13;
+        if (skin) [handX, handY] = within(handX, handY);
         if (!back) {
           sprite(c, handX, handY, -.2 - bite * .32);
           c.scale(.78, .78);
@@ -402,7 +429,7 @@
       }
       arm(c, p, chef, waiter, handX, handY, 1);
       if (carry) {
-        sprite(c, 51, handY - 10);
+        sprite(c, skin ? 45 : 51, handY - 10);
         tray(c);
         c.restore();
       }

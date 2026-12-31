@@ -7,7 +7,7 @@ const L=MigaLayout;
 const read=data=>MigaVisits.readPlan(JSON.stringify(data));
 
 function fullRoom(){
-  const layout=[L.make('hob',5,2)];
+  const layout=[];
   let n=0;
   for(const u of [0,3,6,9])for(const v of [1,3,6,8]){
     layout.push({...L.make('table',u,v),n:n++},L.make('chair',u===9?8:u+1,v,u===9?1:3));
@@ -25,7 +25,7 @@ test('La invitación solo muestra el salón y se abre sin alterar la partida de 
   s.stock={...s.stock,...MigaInventory.placed(s),cactus:5};
   const game=new Miga.Game(s);
   const data=MigaVisits.publicPlan(game);
-  assert.deepEqual(Object.keys(data).sort(),['type','name','stars','theme','cloth','floor','lamps','plots','layout'].sort());
+  assert.deepEqual(Object.keys(data).sort(),['type','name','stars','theme','cloth','floor','lamps','plots','layout','cat'].sort());
   const visit=read(data);
   assert.equal(visit.s.name,game.s.name);
   assert.notEqual(visit.s.cash,game.s.cash);
@@ -50,6 +50,18 @@ test('Una copia de seguridad y una invitación no son intercambiables',()=>{
   assert.equal(MigaVisits.readPlan(JSON.stringify({...data,theme:-1})),null);
   for(const plots of [4,-1,1.5,'3'])assert.equal(read({...data,plots}),null);
   assert.equal(read({...data,layout:[...data.layout,L.make('inventado',0,0)]}),null);
+});
+
+test('Una visita muestra el gatito de la suerte, también si la invitación lo trae en el plano',()=>{
+  const s=Miga.fresh();s.stock.suerte=1;
+  const data=MigaVisits.publicPlan(new Miga.Game(s));
+  assert.equal(data.cat,'suerte');
+  assert.equal(read(data).arrivals,MigaBalance.luck.suerte);
+  const {cat,...old}=data;
+  const visit=read({...old,layout:[...old.layout,L.make('gato-oro',0,1)]});
+  assert.equal(MigaInventory.lucky(visit.s.stock),'gato-oro');
+  assert.deepEqual(visit.s.layout,data.layout);
+  for(const cat of ['cactus',['suerte'],null,1])assert.equal(read({...data,cat}),null);
 });
 
 test('Se abren invitaciones antiguas de diez mesas sin conceder ampliaciones',()=>{
@@ -87,11 +99,10 @@ test('Una visita y una mudanza conservan 16 mesas y todos los gatos tienen una v
   }
 });
 
-test('Con cuatro mesas, cambiar solo la ubicación de la cocina afecta las ventas en diez minutos',t=>{
+test('Con cuatro mesas, acercarlas a la cocina aumenta las ventas en diez minutos',t=>{
   t.mock.method(Math,'random',()=>.5);
-  function serve(u,v){
-    const layout=L.legacy(4);
-    Object.assign(layout.find(p=>p.k==='hob'),{u,v});
+  function serve(v){
+    const layout=[1,3,5,7].flatMap((u,n)=>[{...L.make('table',u,v),n},L.make('chair',u,v+1,2)]);
     const s={...Miga.fresh(),waiter:1,chef:1,cashier:1,layout};
     const game=new Miga.Game({...s,stock:MigaInventory.placed(s)});
     assert.ok(!game.plan.error);
@@ -99,6 +110,12 @@ test('Con cuatro mesas, cambiar solo la ubicación de la cocina afecta las venta
     for(let i=0;i<12000;i++)game.tick(.05);
     return game.s.served;
   }
-  assert.ok(serve(4,4)>serve(3,7));
+  assert.ok(serve(2)>serve(8));
 });
 
+test('Una invitación con la isla de despacho se abre con el salón actual',()=>{
+  const data=MigaVisits.publicPlan(new Miga.Game(Miga.fresh()));
+  const visit=read({...data,layout:[L.make('hob',5,2),L.make('counter',4,2),...data.layout]});
+  assert.deepEqual(visit.s.layout,data.layout);
+  assert.equal(visit.plan.live.length,2);
+});
