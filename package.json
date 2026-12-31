@@ -1,0 +1,20 @@
+{
+  "name": "miga-bistro",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Bistró isométrico de barrio. Simulación, minijuegos y editor de salón.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "entrega": "node tools/entrega.cjs",
+    "entrega:actual": "node tools/entrega.cjs --actual",
+    "catalog": "node tools/catalog.cjs",
+    "build": "node build.cjs",
+    "windows": "node tools/windows.cjs",
+    "start": "node tools/windows.cjs --content && start \"\" \"dist\\Miga-Bistro\\Miga-Bistro.exe\"",
+    "test": "node tools/catalog.cjs && node --test tests/*.test.cjs",
+    "pace": "node tools/catalog.cjs && node tools/pace.cjs",
+    "art": "node tools/catalog.cjs && node tools/export-art.cjs",
+    "test:game": "node tools/check-game.cjs",
+    "test:minis": "node tools/check-minis.cjs"
+  }
+}

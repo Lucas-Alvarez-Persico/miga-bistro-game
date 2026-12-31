@@ -1,0 +1,117 @@
+/* La cocina se adapta tanto a un panel de escritorio como a una pantalla táctil. */
+.mg-kitchen {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0 auto;
+  max-width: 458px;
+  touch-action: manipulation;
+}
+.mg-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 55px;
+}
+.mg-preview { width: 62px; height: 62px; flex-shrink: 0 }
+.mg-name { flex: 1; min-width: 0 }
+.mg-name small { display: block; font: 900 13px/1.2 Nunito,sans-serif; color: #387969 }
+.mg-name h3 { font: 600 20px/1.15 Fredoka,sans-serif; margin: 0 }
+.mg-stars { display: flex; gap: 2px; align-items: center; flex-shrink: 0 }
+.mg-stars svg { display: block; width: 30px; height: 30px }
+.mg-stars .mg-earned { animation: mg-shine .42s ease-out }
+@keyframes mg-shine {
+  0% { transform: scale(.5) rotate(-25deg) }
+  50% { transform: scale(1.22) rotate(14deg) }
+  100% { transform: none }
+}
+#pages .mg-kitchen p, .mg-kitchen p {
+  font: 800 15px/1.33 Nunito,sans-serif;
+  margin: 0;
+  text-align: center;
+  color: #6a412e;
+  text-wrap: pretty;
+}
+.mg-kitchen canvas.mg-board {
+  display: block;
+  background: #edbc7b;
+  border-radius: 21px;
+  box-shadow: 0 2px 0 #502d1a4d;
+  width: 100%;
+  height: auto;
+  max-width: min(100%, 67dvh);
+  align-self: center;
+  touch-action: none;
+}
+.mg-status {
+  min-height: 24px;
+  text-align: center;
+  font: 600 18px/1.28 Fredoka,sans-serif;
+  color: #6a412e;
+  text-wrap: balance;
+}
+.mg-status[data-result=ok] { color: #237654 }
+.mg-status[data-result=miss] { color: #b73c24 }
+.mg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-bottom: 4px;
+  justify-content: center;
+}
+.mg-controls:empty { display:none }
+.mg-controls button {
+  flex: 1 1 0;
+  color: #553121;
+  background: #88d282;
+  box-shadow: inset 0 -4px #58ad69, 0 2px #633826;
+  border: 2.5px solid #633826;
+  font: 600 18px/1.1 Fredoka,sans-serif;
+  border-radius: 16px;
+  min-height: 48px;
+  padding: 8px 3px 12px;
+  touch-action: none;
+}
+.mg-controls button:not(:only-child), .mg-controls button.mg-light {
+  background: #fffbdf;
+  box-shadow: inset 0 -4px #efc17f, 0 2px #633826;
+  font-size: 16px;
+}
+.mg-controls button:disabled { cursor: default; opacity: .58; transform: none }
+.mg-controls button.mg-hold { transform: translateY(2px); box-shadow: inset 0 3px #56aa70 }
+.mg-help {
+  font: 800 12.5px/1.2 Nunito,sans-serif;
+  text-align: center;
+  color: #79503b;
+}
+@media (max-width:410px) {
+  .mg-kitchen { gap: 8px }
+  .mg-preview { width: 44px; height: 44px }
+  .mg-name h3 { font-size: 17px }
+  .mg-name small, .mg-help { font-size: 12px }
+  .mg-status { font-size: 16px }
+  .mg-stars svg { width: 23px; height: 23px }
+  .mg-controls button:not(:only-child) { font-size: 14px }
+  .mg-controls { gap: 4px }
+  #pages .mg-kitchen p { font-size: 14px }
+}
+@media (hover:none) { .mg-help { display:none } }
+@media (max-height:540px) and (min-width:440px) {
+  .mg-kitchen {
+    display: grid;
+    grid-template-columns: 58% 1fr;
+    gap: 6px;
+    align-items: center;
+  }
+  .mg-board { grid-column: 1; grid-row: 1/4 }
+  .mg-heading { grid-column: 2; grid-row: 1; flex-wrap: wrap; gap: 0; min-height: unset; justify-content: center }
+  .mg-name { flex: 1 1 100%; text-align: center }
+  .mg-name small,.mg-preview,.mg-help { display:none }
+  .mg-stars svg { width: 21px; height: 21px }
+  .mg-name h3,.mg-status { font-size: 15px }
+  #pages .mg-kitchen p { font-size: 13px }
+  .mg-controls { grid-column: 1/-1; padding: 0 0 2px }
+  .mg-controls button { min-height: 38px; font-size: 16px; padding-block: 5px 8px }
+}
+

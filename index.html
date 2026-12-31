@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#46866e">
+<title>Miga Bistró · Un café de barrio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M5 28L6 5L21 13Q32 10 43 13L58 5L59 28Q69 59 32 59Q-5 59 5 28Z' fill='%23FFB94F' stroke='%23583626' stroke-width='4'/%3E%3Cpath d='M21 30V35M43 30V35M29 39H35' stroke='%23583626' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/ui/style.css">
+<link rel="stylesheet" href="src/ui/workshop.css">
+<link rel="stylesheet" href="src/kitchen/minigames.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Salón del restaurante. Tocá un pedido para adelantarlo o una moneda para cobrar." tabindex="0"></canvas>
+<div id="hud">
+  <div class="topleft">
+    <button class="identity paper" data-panel="profile" title="Progreso del bistró">
+      <span class="portrait"><canvas id="portrait" width="168" height="168"></canvas></span>
+      <span class="name">Miga Bistró</span>
+      <span class="xp"><span class="level" id="lvl"></span><span class="track"><i id="xp"></i><span id="xptext"></span></span></span>
+    </button>
+    <button class="task paper" id="task" data-action="task"><span data-icon="note"></span><span id="goal"></span><span id="progress"></span></button>
+    <button class="paper demand" id="demand" data-panel="menu"></button>
+  </div>
+  <div class="topright">
+    <button class="money paper" data-panel="profile" title="Caja del bistró"><span data-icon="coin"></span><span id="cash">125</span></button>
+    <button class="round paper" id="volume" data-action="sound" aria-label="Activar o silenciar el sonido"></button>
+    <button class="round paper" data-panel="settings" aria-label="Ajustes" data-icon="gear"></button>
+  </div>
+  <div class="bottomleft">
+    <button class="day paper" id="day" data-panel="profile"></button>
+    <div class="zoom paper">
+      <button data-action="out" aria-label="Alejar" data-icon="minus"></button>
+      <button data-action="center" aria-label="Centrar el salón" data-icon="fit"></button>
+      <button data-action="in" aria-label="Acercar" data-icon="plus"></button>
+    </div>
+  </div>
+  <nav aria-label="Gestionar el restaurante">
+    <button class="paper" data-panel="menu"><span data-icon="book"></span>Carta</button>
+    <button class="paper" data-panel="team"><span data-icon="chef"></span>Equipo</button>
+    <button class="paper" data-panel="room"><span data-icon="sofa"></span>Salón</button>
+    <button class="paper" data-panel="hood"><span data-icon="barrio"></span>Barrio</button>
+  </nav>
+  <button id="rush" data-action="rush" title="Hora pico · Doble ingreso y servicio rápido">
+    <span class="bell"><span data-icon="bell"></span></span>
+    <span id="belltext">Hora pico</span>
+  </button>
+  <div id="combo"></div>
+</div>
+<div id="effects"></div>
+<div id="shade" hidden>
+  <section id="panel" role="dialog" aria-modal="true" aria-labelledby="title">
+    <header><h1 id="title"></h1><span id="balance"></span><button class="exit" aria-label="Cerrar" data-action="back" data-icon="cross"></button></header>
+    <div id="pages"></div>
+  </section>
+</div>
+<section id="design" hidden aria-label="Editor de salón">
+  <div class="metrics paper">
+    <button class="routeToggle" data-do="guide" title="Mostrar u ocultar recorridos"><svg viewBox="0 0 32 32" width="29" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="7" cy="23" r="4"/><circle cx="24" cy="8" r="4"/><path d="M11 23h11c6 0 6-8 0-8H10c-5 0-5-7 0-7h10"/></svg>Rutas</button>
+    <div id="stats"></div>
+  </div>
+  <div id="editzoom" class="zoom paper">
+    <button data-do="out" aria-label="Alejar" data-icon="minus"></button>
+    <button data-do="center" aria-label="Centrar" data-icon="fit"></button>
+    <button data-do="in" aria-label="Acercar" data-icon="plus"></button>
+  </div>
+  <div id="selection" class="paper">
+    <div id="pieceName"></div>
+    <button data-do="rotate" title="Girar (R)">Girar</button>
+    <button data-do="style" title="Cambiar modelo">Modelo</button>
+    <button data-do="remove" title="Retirar mueble">Retirar</button>
+    <button data-do="release" aria-label="Deseleccionar" data-icon="cross"></button>
+  </div>
+  <aside id="workbench" class="paper">
+    <div class="benchHeading"><h2>Editar salón</h2><span id="wallet"></span></div>
+    <div id="categories"></div>
+    <div id="catalog"></div>
+    <div id="ambience" hidden>
+      <label for="local">Letrero</label><input id="local" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Miga">
+      <button data-do="floor">Piso<span id="floor"></span></button>
+      <button data-do="cloth">Mesas<span id="cloth"></span></button>
+      <button data-do="lamps">Luces<span id="lamps"></span></button>
+      <button data-do="template">Volver al diseño inicial</button>
+      <button data-do="clear">Vaciar el salón</button>
+    </div>
+    <div id="editNotice" role="status"></div>
+    <div class="commit">
+      <button data-do="undo" title="Deshacer (Ctrl + Z)" aria-label="Deshacer">↶</button>
+      <button data-do="redo" title="Rehacer (Ctrl + Y)" aria-label="Rehacer">↷</button>
+      <button data-do="cancel">Cancelar</button><button class="buy" data-do="apply">Guardar</button>
+    </div>
+  </aside>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="src/art/cats.js"></script>
+<script src="src/art/dishes.js"></script>
+<script src="src/art/decor.js"></script>
+<script src="src/art/furniture.js"></script>
+<script src="generated/content.js"></script>
+<script src="src/core/balance.js"></script>
+<script src="src/core/layout.js"></script>
+<script src="src/core/inventory.js"></script>
+<script src="src/art/sprites.js"></script>
+<script src="src/core/model.js"></script>
+<script src="src/art/art.js"></script>
+<script src="src/art/icons.js"></script>
+<script src="src/ui/audio.js"></script>
+<script src="src/ui/visits.js"></script>
+<script src="src/ui/workshop.js"></script>
+<script src="src/kitchen/minigames.js"></script>
+<script src="src/ui/main.js"></script>
+</body>
+</html>
+

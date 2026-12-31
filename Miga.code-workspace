@@ -1,0 +1,22 @@
+{
+  "folders": [{ "name": "Miga Bistró", "path": "." }],
+  "settings": {
+    "files.exclude": { ".work": true, "dist": true, "Miga-Bistro.html": true, "generated": true },
+    "files.encoding": "utf8",
+    "files.associations": { "*.csv": "csv" },
+    "editor.tabSize": 2
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      { "label": "Preparar entrega con la siguiente versión", "type": "npm", "script": "entrega", "problemMatcher": [] },
+      { "label": "Actualizar y jugar en Windows", "type": "npm", "script": "start", "problemMatcher": [] },
+      { "label": "Validar las planillas", "type": "npm", "script": "catalog", "problemMatcher": [] },
+      { "label": "Compilar para Windows", "type": "npm", "script": "windows", "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] },
+      { "label": "Generar edición portátil", "type": "npm", "script": "build", "problemMatcher": [] },
+      { "label": "Correr pruebas", "type": "npm", "script": "test", "group": "test", "problemMatcher": [] },
+      { "label": "Simular el avance", "type": "npm", "script": "pace", "problemMatcher": [] },
+      { "label": "Exportar referencias de arte", "type": "npm", "script": "art", "problemMatcher": [] }
+    ]
+  }
+}

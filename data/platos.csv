@@ -1,0 +1,9 @@
+﻿id;nombre;precio_base;costo;nivel;descripcion;sprite;minijuego;pasiva;valor
+medialunas;Medialunas;8;0;1;Hojaldre de manteca, almíbar y dos puntas apenas tostadas.;builtin:0;medialunas;income;0,02
+tostado;Tostado;11;0;1;Jamón y queso en pan de miga, prensado hasta que cruja.;builtin:1;tostado;speed;0,03
+cafe;Café con leche;18;140;2;Café doble y una nube de leche espumada.;builtin:2;cafe;charge;0,05
+flan;Flan con dulce;32;1200;3;Flan de huevo con caramelo y una cucharada de dulce de leche.;builtin:3;flan;tips;0,05
+empanadas;Empanadas;58;6000;4;Carne cortada a cuchillo, huevo y aceitunas bajo el repulgue.;builtin:4;empanadas;cooking;0,06
+noquis;Ñoquis del 29;105;26000;5;Pasta de papa con tuco y una moneda debajo del plato.;builtin:5;noquis;rush;0,08
+milanesa;Milanesa napolitana;190;92500;6;Carne empanada, salsa de tomate y muzzarella gratinada.;builtin:6;milanesa;speed;0,07
+torta;Torta Miga;345;280000;7;Capas de bizcochuelo y dulce de leche para festejar en el barrio.;builtin:7;torta;income;0,1

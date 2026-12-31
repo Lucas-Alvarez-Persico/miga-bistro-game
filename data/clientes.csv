@@ -1,0 +1,13 @@
+﻿id;nombre;nivel;propina;descripcion;sprite
+coco;Coco;1;1;Abre el puesto de diarios antes de que amanezca.;builtin:0
+olivia;Olivia;1;1,05;Pide siempre otra servilleta para dibujar.;builtin:1
+tito;Tito;1;1,1;Llega en bici y deja el casco en el respaldo.;builtin:2
+frida;Frida;1;1,15;Resuelve el crucigrama antes de que se enfríe el café.;builtin:3
+mochi;Mochi;2;1,35;Aprendiz de panadería. Cuenta las vueltas del hojaldre.;builtin:4
+simon;Simón;2;1,5;Pinta carteles a mano para los negocios de la cuadra.;builtin:5
+mora;Mora;3;1,75;Dirige el coro del barrio y ensaya bajito entre bocados.;builtin:6
+pepo;Pepo;4;2,1;Mago de sobremesa. Hace aparecer monedas debajo del plato.;builtin:7
+lola;Lola;5;2,5;Viaja por el país buscando recetas para su próximo libro.;builtin:8
+pancho;Pancho;6;3,1;Después de cada estreno trae flores para la cocina.;builtin:9
+nina;Nina;7;3,9;Crítica gastronómica de incógnito. Nunca repite mesa.;builtin:10
+churro;Churro;8;5;Fundó la primera cantina del barrio y todavía guarda la llave.;builtin:11
