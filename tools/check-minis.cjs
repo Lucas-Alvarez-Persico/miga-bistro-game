@@ -23,7 +23,7 @@ async function run(page) {
   page.on('pageerror', e => errors.push(String(e)));
   await page.setContent('<meta name="viewport" content="width=device-width"><div id="pages"></div>');
   await page.addStyleTag({ path: path.join(root, 'src/kitchen/minigames.css') });
-  for (const script of ['src/art/dishes.js', 'src/kitchen/minigames.js']) {
+  for (const script of ['generated/content.js', 'src/art/dishes.js', 'src/art/sprites.js', 'src/kitchen/minigames.js']) {
     await page.addScriptTag({ path: path.join(root, script) });
   }
   // Avance determinista del reloj de los retos. Los eventos de mouse, teclado

@@ -214,6 +214,11 @@ function lay(c,name,x,y,w,h,{part=[0,0],cols=1,rows=1,cut=1,mirror=false,color}=
   c.drawImage(color?dye(path,color,133):img,part[0]*W+.5,part[1]*H+.5,W*cut-1,H-1,-w/2,-h/2,w,h);
   c.restore();return true;
 }
+// Dibujos de los minijuegos. Devuelve la imagen, o nada si todavía no cargó.
+function prop(name){
+  const img=bitmaps.get('assets/sprites/minijuegos/'+name+'.png');
+  return img?.naturalWidth?img:null;
+}
 // Personajes por partes. Tres píxeles por unidad y la articulación a 5/6 del alto.
 const limbs=['cabeza','guino','cuerpo','cola','brazo','pata'],behind=['nuca','espalda'];
 const troupe={coco:[...limbs,'cuchara'],tito:[...limbs,...behind,'bandeja'],lola:[...limbs,...behind,'bandeja'],olivia:[...limbs,...behind]};
@@ -233,5 +238,5 @@ function puppet(name){
   draw.happy=troupe[name].includes('feliz');
   puppets.set(name,draw);return draw;
 }
-globalThis.MigaSprites={piece,scene,backrest,hang,pave,lay,part,gear,hasGear,puppet,ready};
+globalThis.MigaSprites={piece,scene,backrest,hang,pave,lay,part,prop,gear,hasGear,puppet,ready};
 })();

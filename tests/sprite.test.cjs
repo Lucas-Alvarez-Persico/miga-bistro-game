@@ -191,6 +191,13 @@ test('La entrada tiene su cartel y su maceta', () => {
   for (const name of ['cartel', 'maceta-entrada']) assert.ok(images['assets/sprites/escenario/' + name + '.png'], name);
 });
 
+test('Los minijuegos tienen los dibujos que usan', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/kitchen/minigames.js'), 'utf8'), {images} = buildCatalog();
+  const names = Array.from(source.matchAll(/(?:picture|stretch|scene|piece|flat)\('([a-z-]+)'|'([a-z-]+)':\[-?\d/g), match => match[1] || match[2]);
+  assert.equal(new Set(names).size, 26);
+  for (const name of names) assert.ok(images['assets/sprites/minijuegos/' + name + '.png'], name + ' no está en el catálogo');
+});
+
 test('Las partes móviles de los adornos tienen su imagen', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/art/decor.js'), 'utf8'), {images} = buildCatalog();
   const names = Array.from(source.matchAll(/(?:part|swim)\('([a-z-]+)'/g), match => match[1])
