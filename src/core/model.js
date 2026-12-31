@@ -2,21 +2,21 @@
 (function(root){
 'use strict';
 if(typeof window==='undefined'){require('./balance.js');require('./inventory.js');}
-const {menu,themes,upgrades,levels,errands,dishCap,dishCost,dishMultiplier,openingCost,bonusPerStar}=MigaBalance;
+const {menu,themes,hires,needs,upgrades,levels,errands,dishCap,dishCost,dishMultiplier,openingCost,bonusPerStar}=MigaBalance;
 const L=MigaLayout,I=MigaInventory,D=MigaContent.dishes,G=MigaContent.guests;
 const guests=G.map(g=>g.name);
 const blocks = ['Almagro','Caballito','San Telmo','Chacarita','Palermo','La Boca','Recoleta','Belgrano'];
 const dayLength=300;
 function fresh(){
-  const s={version:2, layout:L.initial(), name:'Miga', floor:0, cloth:0, lamps:0, theme:0,
+  const s={version:4, xp:0, layout:L.initial(), name:'Miga', floor:0, cloth:0, lamps:0, theme:0,
     dishIds:D.map(d=>d.id),guestIds:G.map(g=>g.id),mastery:D.map(()=>0),practice:D.map(()=>0),
     cash:125, earned:0, served:0, stars:0, recipes:D.map(d=>+(d.cost===0&&d.level===1)),
-    cook:0, run:0, help:0, jar:0, plots:0, touch:0, tips:0, rush:0, charge:24,
+    waiter:0, chef:0, cashier:0, cook:0, run:0, help:0, jar:0, plots:0, touch:0, tips:0, rush:0, charge:24,
     fever:0, known:G.map(()=>0), sold:D.map(()=>0),
     job:0,clock:30,special:'',featured:0,music:true,sfx:true,less:false,savedAt:Date.now()};
   s.featured=s.recipes.findIndex(Boolean);
   s.special=D[s.recipes.findIndex((n,i)=>n&&i!==s.featured)]?.id||'';
-  s.stock={...I.placed(s)};s.best=I.points(s);
+  s.stock={...I.placed(s)};
   return s;
 }
 const key='miga-bistro-1';
@@ -26,7 +26,7 @@ function parseSave(raw){
   if(typeof raw!=='string'||raw.length>262144)return null;
   let data;
   try{data=JSON.parse(raw)}catch{return null}
-  if(![1,2].includes(data?.version)||!Array.isArray(data.recipes)||!Number.isSafeInteger(data.cash))return null;
+  if(![1,2,3,4].includes(data?.version)||!Array.isArray(data.recipes)||!Number.isSafeInteger(data.cash))return null;
   const s=fresh(),old=data.version===1;
   for(const k of Object.keys(s)){
     if(!Object.hasOwn(data,k)||['version','layout','stock'].includes(k)||Array.isArray(s[k]))continue;
@@ -39,6 +39,12 @@ function parseSave(raw){
   const dishes=old?legacyDish:data.dishIds, clients=old?legacyGuest:data.guestIds;
   for(const [ids,all] of [[dishes,s.dishIds],[clients,s.guestIds]]){
     if(!Array.isArray(ids)||ids.length>all.length||new Set(ids).size!==ids.length||!ids.every(id=>all.includes(id)))return null;
+  }
+  if(data.version<4){
+    // Antes el servicio era automático. Esas partidas conservan al equipo.
+    for(const k of hires)s[k]=1;
+    // Se sumaron las tres contrataciones a la lista de encargos.
+    s.job=s.job>5?s.job+3:[0,1,2,4,5,7][s.job];
   }
   s.featured=s.dishIds.indexOf(dishes[s.featured]);
   for(const k of ['recipes','known','sold','mastery','practice']){
@@ -60,7 +66,10 @@ function parseSave(raw){
   }
   if(!I.validStock(s.stock)||!I.canPlace(s,s.stock,s.plots))return null;
   s.layout=s.layout.map(({k,u,v,r,s,n})=>k==='table'?{k,u,v,r,s,n}:{k,u,v,r,s});
-  s.best=Math.max(s.best,I.points(s));
+  if(data.version===2){
+    if(!Number.isSafeInteger(data.best)||data.best<0)return null;
+    s.xp=I.convert(data.best);
+  }
   if(Array.isArray(data.pendingTips)&&data.pendingTips.every(n=>Number.isSafeInteger(n)&&n>=0)){
     s.pendingTips=data.pendingTips.slice(0,s.stock.table);
   }
@@ -71,7 +80,7 @@ function read(){
     const raw=localStorage.getItem(key);
     if(raw){
       const state=parseSave(raw);
-      if(!state||JSON.parse(raw).version===1)localStorage.setItem(key+'-respaldo',raw);
+      if(!state||JSON.parse(raw).version<state.version)localStorage.setItem(key+'-respaldo',raw);
       if(state)return state;
     }
   }catch{}
@@ -117,7 +126,7 @@ class Game {
     this.plan=L.plan(s.layout,s.plots);
     const occupied=new Set(this.plan.live.map(p=>p.n));
     for(const a of old)if(!occupied.has(a.i)){s.cash+=a.tip;s.earned+=a.tip;}
-    this.staff=Array.from({length:1+s.help},()=>this.waiter());
+    this.staff=Array.from({length:s.waiter?1+s.help:0},()=>this.waiter());
     this.seats=this.plan.live.map(data=>{
       const prev=old.find(a=>a.i===data.n);
       const seat={u:data.p.u+.5,v:data.p.v+.5,i:data.n,side:[-1,1,1,-1][data.chair.r],data};
@@ -146,13 +155,12 @@ class Game {
     this.save();return true;
   }
   remodel(draft){
-    const s=this.s,level=this.level;
+    const s=this.s,before=this.fame;
     if(!I.canPlace(draft,s.stock,s.plots))return false;
     const {name,layout,floor,cloth,lamps,theme}=draft;
     Object.assign(s,{name:name.trim(),layout:layout.map(p=>({...p})),floor,cloth,lamps,theme});
-    s.best=Math.max(s.best,this.points(s));
     this.setup(true);this.save();
-    if(this.level>level)this.emit('level',{level:this.level});
+    if(this.fame>before)this.emit('fame',{fame:this.fame});
     return true;
   }
   save(){
@@ -160,8 +168,11 @@ class Game {
     this.s.savedAt=Date.now();
     try{localStorage.setItem(key,JSON.stringify(this.s));return true;}catch{return false;}
   }
-  points(draft=this.s){return I.points(draft)}
-  get xp(){return this.s.best}
+  get fame(){return I.fameLevel(I.fame(this.s));}
+  get arrivals(){return I.arrivals(this.s);}
+  // Segundos que una mesa espera a su próximo cliente.
+  get wait(){return MigaBalance.arrivalWait/this.arrivals;}
+  get xp(){return this.s.xp}
   get level(){return levels.filter(n=>this.xp>=n).length;}
   get day(){return 1+Math.floor(this.s.clock/dayLength)}
   get demand(){return D.findIndex(d=>d.id===this.s.special)}
@@ -176,6 +187,8 @@ class Game {
     if(!this.s.recipes[i])return false;
     this.s.featured=i;this.save();return true;
   }
+  // Con el equipo completo, el bistró funciona sin que lo toquen.
+  get auto(){return hires.every(k=>this.s[k]>0);}
   passive(kind){
     return D.reduce((sum,d,i)=>sum+(d.passive===kind&&this.s.recipes[i]?d.value*(1+this.s.mastery[i]*.2):0),0);
   }
@@ -197,10 +210,11 @@ class Game {
   }
   tipFor(amount,id){return Math.ceil(amount*(.4+this.s.jar*.08)*G[id].tip*(1+this.passive('tips')));}
   rate(){
+    if(!this.auto)return 0;
     const list=this.orders(),pool=this.clientele();
     const avg=list.reduce((sum,i)=>sum+this.price(i),0)/list.length;
     const tip=pool.reduce((sum,id)=>sum+this.tipFor(avg,id),0)/pool.length;
-    return Math.round((avg+tip*.44*.25*this.s.jar)*L.metrics(this.plan,this.speed,this.duration,this.s.help).plates*(this.trending?1.12:1));
+    return Math.round((avg+tip*.44*.25*this.s.jar)*L.metrics(this.plan,this.speed,this.duration,this.s.help,this.wait).plates*(this.trending?1.12:1));
   }
   cost(k,i){
     if(k==='dish')return D[i]?dishCost(i,this.s.recipes[i]):null;
@@ -210,13 +224,16 @@ class Game {
     if(k==='dish')return menu[i]?.[3]??Infinity;
     return upgrades[k][2][this.s[k]]??1;
   }
+  missing(k){return needs[k]&&!this.s[needs[k]]?needs[k]:'';}
   buy(k,i=0){
     const s=this.s,cost=this.cost(k,i);
-    if(cost===null||cost>s.cash||this.level<this.required(k,i))return false;
+    if(this.missing(k)||cost===null||cost>s.cash||this.level<this.required(k,i))return false;
     s.cash-=cost;
     if(k==='dish')s.recipes[i]++;
     else{
-      if(k==='help')this.staff.push(this.waiter());
+      if(k==='help'||k==='waiter')this.staff.push(this.waiter());
+      if(k==='chef')for(const a of this.seats)if(a.phase==='order')a.phase='cook';
+      if(k==='cashier')for(const a of this.seats)if(a.phase==='bill')this.pay(a);
       if(k==='cook')this.seats.filter(a=>a.phase==='cook').forEach(a=>{a.timer*= (1+s.cook*.11)/(1+(s.cook+1)*.11);});
       s[k]++;
       if(k==='plots')this.setup(true);
@@ -249,8 +266,8 @@ class Game {
     this.s.cash>=openingCost && this.s.served>=MigaBalance.openingPlates;}
   move(){
     if(!this.canMove)return false;
-    const {layout,stock,plots,best,stars,known,theme,music,sfx,less,job,clock,name,floor,cloth,lamps,mastery,practice}=this.s;
-    this.s={...fresh(),layout,stock,plots,best,stars:stars+1,known,theme,music,sfx,less,clock,name,floor,cloth,lamps,mastery,practice,job:job===errands.length-1?job:0};
+    const {layout,stock,plots,xp,stars,known,theme,music,sfx,less,job,clock,name,floor,cloth,lamps,mastery,practice,waiter,chef,cashier}=this.s;
+    this.s={...fresh(),layout,stock,plots,xp,stars:stars+1,known,theme,music,sfx,less,clock,name,floor,cloth,lamps,mastery,practice,waiter,chef,cashier,job:job===errands.length-1?job:0};
     if(this.day%3===0)this.s.special='';
     this.combo=0;this.streak=0;this.setup();this.save(); this.emit('moved',{});return true;
   }
@@ -269,7 +286,7 @@ class Game {
     Object.assign(a.cat,{u,v,facing:r===0||r===3?1:-1,back:r>=2,route:[]});
   }
   sit(a){
-    a.phase='cook';a.timer=this.duration;this.placeGuest(a);
+    a.phase=this.s.chef?'cook':'order';a.timer=this.duration;this.placeGuest(a);
   }
   charge(n){
     if(this.s.fever>0||this.s.charge>=100)return;
@@ -291,6 +308,13 @@ class Game {
     if(!a||a.phase==='free'||a.phase==='walk'||a.phase==='leave')return false;
     if(a.lastTap!=null&&this.t-a.lastTap<.12)return false;
     a.lastTap=this.t;a.bounce=1;
+    if(a.phase==='bill'){this.pay(a);this.collect(a);return true;}
+    if(a.phase==='order'||a.phase==='ready'&&!this.s.waiter){
+      this.s.touch++;a.helped=true;this.charge(4);
+      if(a.phase==='ready')this.serve(a);
+      else{a.phase='cook';this.emit('tap',{a});}
+      return true;
+    }
     if(a.phase==='cook'||a.phase==='ready'||a.phase==='carry'){
       this.s.touch++; a.helped=true; this.charge(4);
       if(a.phase==='cook'){
@@ -309,7 +333,8 @@ class Game {
   }
   pay(a){
     const s=this.s,id=a.cat.variant;
-    const amount=this.price(a.dish);
+    const amount=this.price(a.dish),level=this.level;
+    s.xp++;
     s.cash+=amount;s.earned+=amount; s.served++;s.sold[a.dish]++;s.known[id]++;
     this.charge(2);
     if(a.helped||Math.random()<.44){
@@ -321,6 +346,7 @@ class Game {
     }
     a.phase='leave';a.cat.route=a.data.guestPath.slice(0,-1).reverse();
     this.emit('pay',{a,amount,first:s.known[id]===1});
+    if(this.level>level)this.emit('level',{level:this.level});
   }
   tick(dt){
     const s=this.s;this.t+=dt;this.streak=Math.max(0,this.streak-dt);if(!this.streak)this.combo=0;
@@ -335,8 +361,8 @@ class Game {
         case 'free': if((a.timer-=step)<=0)this.spawn(a);break;
         case 'walk': if(travel(a.cat,step,2.8))this.sit(a);break;
         case 'cook': if((a.timer-=step)<=0){a.phase='ready';a.timer=0;}break;
-        case 'eat': if((a.timer-=step)<=0)this.pay(a);break;
-        case 'leave': if(travel(a.cat,step,3.2)){a.phase='free';a.timer=.45;}break;
+        case 'eat': if((a.timer-=step)<=0){if(s.cashier)this.pay(a);else{a.phase='bill';a.timer=0;this.emit('bill',{a});}}break;
+        case 'leave': if(travel(a.cat,step,3.2)){a.phase='free';a.timer=this.wait*(.7+.6*Math.random());}break;
       }
     }
     for(const w of this.staff){

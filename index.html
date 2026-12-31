@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="src/kitchen/minigames.css">
 </head>
 <body>
-<canvas id="scene" aria-label="Salón del restaurante. Tocá un pedido para adelantarlo o una moneda para cobrar." tabindex="0"></canvas>
+<canvas id="scene" aria-label="Salón del restaurante. Tocá un pedido para cocinarlo, servirlo o adelantarlo, y una moneda para cobrar." tabindex="0"></canvas>
 <div id="hud">
   <div class="topleft">
     <button class="identity paper" data-panel="profile" title="Progreso del bistró">
@@ -21,6 +21,7 @@
     </button>
     <button class="task paper" id="task" data-action="task"><span data-icon="note"></span><span id="goal"></span><span id="progress"></span></button>
     <button class="paper demand" id="demand" data-panel="menu"></button>
+    <button class="paper demand" id="fame" data-panel="room" title="Fama del salón y ritmo de llegada de clientes"></button>
   </div>
   <div class="topright">
     <button class="money paper" data-panel="profile" title="Caja del bistró"><span data-icon="coin"></span><span id="cash">125</span></button>

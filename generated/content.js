@@ -758,15 +758,51 @@ globalThis.MigaContent = {
       "kind": "decor"
     },
     {
+      "id": "gato-cobre",
+      "name": "Gatito de cobre",
+      "level": 2,
+      "description": "Saluda con la patita y acerca a los primeros curiosos.",
+      "sprite": "builtin:gato-cobre",
+      "group": "Suerte",
+      "price": 600,
+      "rug": false,
+      "points": 0,
+      "kind": "decor"
+    },
+    {
       "id": "suerte",
-      "name": "Gato de la suerte",
+      "name": "Gatito de plata",
       "level": 4,
-      "description": "Dicen que saluda a cada persona que pasa.",
+      "description": "Dicen que su brillo se ve desde la otra cuadra.",
       "sprite": "builtin:suerte",
-      "group": "Tesoros",
+      "group": "Suerte",
       "price": 15200,
       "rug": false,
-      "points": 20,
+      "points": 0,
+      "kind": "decor"
+    },
+    {
+      "id": "gato-oro",
+      "name": "Gatito de oro",
+      "level": 6,
+      "description": "Cada saludo suyo trae a alguien nuevo a la puerta.",
+      "sprite": "builtin:gato-oro",
+      "group": "Suerte",
+      "price": 900000,
+      "rug": false,
+      "points": 0,
+      "kind": "decor"
+    },
+    {
+      "id": "gato-diamante",
+      "name": "Gatito de diamante",
+      "level": 8,
+      "description": "La joya del barrio. Nadie pasa sin entrar a mirarlo.",
+      "sprite": "builtin:gato-diamante",
+      "group": "Suerte",
+      "price": 6000000,
+      "rug": false,
+      "points": 0,
       "kind": "decor"
     },
     {

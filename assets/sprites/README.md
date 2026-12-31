@@ -40,8 +40,8 @@ Los tres archivos comparten `id`, `nombre`, `nivel`, `descripcion` y `sprite`. C
 - `grupo` define el filtro de la tienda. Para un adorno nuevo, podés reutilizar un grupo como `Jardín` o crear otro.
 - `precio` es el costo en monedas de una sola unidad. Los cuatro acabados iniciales tienen precio y puntos en cero.
 - `alfombra` vale `1` para las piezas de suelo que se pueden pisar y `0` para las que ocupan una casilla y bloquean el paso.
-- `puntos` es el aporte al diseño de la primera unidad colocada. Las copias del mismo modelo aportan menos. Los objetos guardados quedan fuera del cálculo.
-- `tipo` admite `decor` para objetos, `furniture` para muebles y `finish` para los acabados del salón. Un mueble nuevo va en el grupo `Muebles`, ocupa una casilla y suma puntos. Podés darle un PNG, un WebP o un dibujo integrado de barra como `builtin:counter`. Para cambiar el arte de una mesa, silla o cocina conservá su identificador. Las familias de acabados `floor`, `lamps`, `cloth` y `theme` usan exclusivamente su dibujo integrado `builtin:<id>`.
+- `puntos` es el aporte a la fama. Cuentan los dos mejores modelos distintos de cada `grupo` que estén colocados. Las copias y los objetos guardados no suman. Los multiplicadores de los gatitos de la suerte se cambian en `src/core/balance.js`.
+- `tipo` admite `decor` para objetos, `furniture` para muebles y `finish` para los acabados del salón. Un mueble nuevo va en el grupo `Muebles`, ocupa una casilla y no suma fama. Podés darle un PNG, un WebP o un dibujo integrado de barra como `builtin:counter`. Para cambiar el arte de una mesa, silla o cocina conservá su identificador. Las familias de acabados `floor`, `lamps`, `cloth` y `theme` usan exclusivamente su dibujo integrado `builtin:<id>`.
 
 ### Platos
 

@@ -141,10 +141,10 @@ function validate(pieces,capacity,unlocked,plots=0){
   }
   return hobs===1&&!plan(pieces,plots).error;
 }
-function metrics(p,speed,duration,help){
+function metrics(p,speed,duration,help,wait=MigaBalance.arrivalWait){
   // Un mozo carga el plato, recorre el camino de ida y vuelve por el mismo pasillo.
   const roundTrip=2*p.distance/speed+1.2;
-  const cycle=duration+5.7+1.2+p.walk*(1/2.8+1/3.2)+p.distance/speed;
+  const cycle=duration+5.25+wait+1.2+p.walk*(1/2.8+1/3.2)+p.distance/speed;
   const demand=p.live.length*60/cycle,delivery=(1+help)*60/roundTrip;
   return {roundTrip,plates:Math.min(demand,delivery),bottleneck:demand>delivery?'Mozos':'Mesas'};
 }

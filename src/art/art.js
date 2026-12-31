@@ -377,18 +377,19 @@ function coin(x,y,r,t=0){
   },r/22)
 }
 function bubble(a,x,y){
-  const ready=a.phase!=='cook', hover=view.hover==='order'+a.i;
+  const waiting=a.phase==='order',ready=!waiting&&a.phase!=='cook', call=waiting||a.phase==='ready'&&!game.s.waiter, hover=view.hover==='order'+a.i;
   const r=33*Math.max(1,Math.min(1.4,.78/view.k));
-  const p=1+Math.sin(a.bounce*pi)*.14+(hover?.07:0);
+  const p=1+Math.sin(a.bounce*pi)*.14+(hover?.07:0)+(call?.05*Math.sin(time*5):0);
   at(x,y,()=>{
     e(1,5,34,34,'#713d2950');
     let rim=ready?'#3f865c':ink;
     path('M-8 27L0 42L10 27','#fffbed',rim,2.5);
     e(0,0,34,34,'#fffbed',rim,2.5);
     e(0,0,29,29,'#fffae8','#f0dec1',4.5);
-    c.beginPath();c.arc(0,0,29,-pi/2,tau*(ready?1:Math.max(0,1-a.timer/game.duration))-pi/2);
+    c.beginPath();c.arc(0,0,29,-pi/2,tau*(ready?1:waiting?0:Math.max(0,1-a.timer/game.duration))-pi/2);
     paint(null,ready?'#7ac453':'#ffa932',4.6);
     window.drawDish(c,a.dish,0,-1,48,time);
+    if(waiting){e(23,21,12,12,'#ef8a3c','#fff',2.3);paw(23,20,17,'#fff');}
     if(ready){
       e(23,21,11,11,'#53ad64','#fff',2.3);
       path('M18 21L22 25L29 17',0,'#fff',3);
@@ -469,7 +470,7 @@ function drawLive(){
     const [cx,cy]=anchor(p.chef),r=p.kitchen.r;
     add(cy+.1,()=>{
       c.save();if(d)c.globalAlpha=.93;shadow(cx,cy,49,16);
-      window.drawCat(c,cx,cy-7,{role:'chef',variant:0,facing:r===0||r===3?1:-1,back:r>=2,action:'cook',time,scale:1.1});
+      window.drawCat(c,cx,cy-7,{role:'chef',variant:0,facing:r===0||r===3?1:-1,back:r>=2,action:game.s.chef||game.seats.some(a=>a.phase==='cook')?'cook':'idle',time,scale:1.1});
       c.restore();
     });
     view.hits.push({x:cx,y:cy-82,r:54,id:'chef'});
@@ -534,10 +535,10 @@ function markers(){
   }
   for(let a of game.seats){
     let [x,y]=P(a.u,a.v);
-    const active=['ready','carry','cook'].includes(a.phase);
+    const active=['order','ready','carry','cook'].includes(a.phase);
     const bob=Math.sin(time*3.3+a.i*1.57)*4;
     if(active)bubble(a,x-13*a.side,y-139+bob);
-    if(a.tip){
+    if(a.tip||a.phase==='bill'){
       const X=x+81*a.side,Y=y-53+bob;
       const r=26*Math.max(1,Math.min(1.53,.78/view.k))*(view.hover==='tip'+a.i?1.14:1);
       glow(X,Y,48,'#fff469bd','#ffff9000');

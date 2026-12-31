@@ -10,21 +10,54 @@ function placed(draft){
   for(const k of finishes)counts[k+draft[k]]=1;
   return counts;
 }
-function points(draft){
+// La fama toma los mejores modelos distintos de cada grupo. Las copias no suman.
+function fame(draft){
+  const groups=new Map();
+  let points=0;
+  for(const id of Object.keys(placed(draft))){
+    const item=items.get(id);
+    if(!item||item.kind==='furniture')continue;
+    if(item.kind==='finish')points+=item.points;
+    else groups.set(item.group,[...(groups.get(item.group)||[]),item.points]);
+  }
+  for(const list of groups.values()){
+    points+=list.sort((a,b)=>b-a).slice(0,MigaBalance.famePicks).reduce((sum,n)=>sum+n,0);
+  }
+  return points;
+}
+function fameLevel(points){return MigaBalance.fame.filter(n=>points>=n).length;}
+// Solo cuenta el mejor gato de la suerte que esté en el salón.
+function luck(draft){
+  return draft.layout.reduce((best,p)=>Math.max(best,MigaBalance.luck[p.k]||1),1);
+}
+function arrivals(draft){
+  return (1+(fameLevel(fame(draft))-1)*MigaBalance.fameBonus)*luck(draft);
+}
+// Las partidas de las versiones 1 y 2 subían de nivel con puntos de decoración.
+// Conservan el nivel y la parte recorrida hacia el siguiente.
+const oldLevels=[0,25,70,145,250,380,535,720];
+function convert(best){
+  const {levels}=MigaBalance,n=oldLevels.filter(x=>best>=x).length;
+  if(n===levels.length)return levels[n-1];
+  const part=(best-oldLevels[n-1])/(oldLevels[n]-oldLevels[n-1]);
+  return levels[n-1]+Math.floor(part*(levels[n]-levels[n-1]));
+}
+function oldPoints(draft){
   let value=0;
   for(const [id,n] of Object.entries(placed(draft))){
-    // Una colección variada rinde más que amontonar un solo modelo.
     value+=(items.get(id)?.points||0)*(1+.5*Math.min(n-1,3)+.15*Math.max(0,n-4));
   }
   return Math.floor(value+1e-6);
 }
 function cap(id){
-  if(id==='hob'||items.get(id)?.kind==='finish')return 1;
+  if(id==='hob'||MigaBalance.luck[id]||items.get(id)?.kind==='finish')return 1;
   return id==='table'?16:148;
 }
 function validStock(stock){
   return !!stock&&typeof stock==='object'&&!Array.isArray(stock)&&
-    Object.entries(stock).every(([id,n])=>items.has(id)&&Number.isInteger(n)&&n>=1&&n<=cap(id))&&
+    Object.entries(stock).every(([id,n])=>items.has(id)&&Number.isInteger(n)&&n>=1&&
+      // Antes se podía comprar más de un gato de la suerte.
+      n<=(id==='suerte'?148:cap(id)))&&
     finishes.every(k=>stock[k+0]===1);
 }
 function canPlace(draft,stock,plots){
@@ -52,8 +85,8 @@ function migrate(s,data){
   for(const [id,n] of Object.entries(placed({...s,layout:L.legacy(4+extra)})))stock[id]=Math.max(n,stock[id]||0);
   s.layout=layout;s.stock=stock;s.plots=0;
   const previous=[0,14,100,425,1475,3350,6350,10600].filter(x=>s.served*(1+.25*Math.min(s.stars,8))>=x).length;
-  s.best=Math.max(points(s),MigaBalance.levels[previous-1]);
+  s.xp=convert(Math.max(oldPoints(s),oldLevels[previous-1]));
   return true;
 }
-globalThis.MigaInventory={items,placed,points,cap,validStock,canPlace,migrate};
+globalThis.MigaInventory={items,placed,fame,fameLevel,luck,arrivals,convert,cap,validStock,canPlace,migrate};
 })();

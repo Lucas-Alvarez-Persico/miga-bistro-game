@@ -56,11 +56,11 @@ async function check(browser,entry,full){
     await click('[data-do=apply]');
     const stored=await current();
     assert.equal(stored.layout.filter(p=>p.k==='cactus').length,1);
-    assert.ok(stored.best>16);
+    assert.ok(await page.evaluate(s=>MigaInventory.fame(s)>MigaInventory.fame(Miga.fresh()),stored));
     if(full){
       const upgrade=await page.evaluate(()=>{
         const s=Miga.fresh();
-        Object.assign(s,{cash:5e7,best:800,served:6001});
+        Object.assign(s,{cash:5e7,xp:4000,served:6001});
         s.recipes.fill(1);return s;
       });
       await click('[data-panel=settings]');

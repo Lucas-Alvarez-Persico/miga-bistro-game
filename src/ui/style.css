@@ -101,6 +101,7 @@ h3{font-size:18px;font-weight:600}
 .demand{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 13px 10px 7px;border-radius:17px}
 .demand span{border-radius:10px;background:#efa84b;padding:3px 7px;font:900 13px Nunito}
 .demand.matched span{background:#3c8771;color:#fff8dd}
+#fame span{background:#f3b6c4}
 .forecast{background:#fae3ae;padding:12px;border:2px solid #d99f58;border-radius:18px;margin-bottom:12px}
 .forecast .intro{margin:0}
 .forecast .claim{margin:6px auto 0}

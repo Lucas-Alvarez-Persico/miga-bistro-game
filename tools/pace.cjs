@@ -6,7 +6,8 @@ require('../src/core/balance.js');
 require('../src/core/model.js');
 const { Game, fresh, parseSave } = globalThis.Miga;
 const { menu, levels, dishCap, dishMultiplier, dishCost } = globalThis.MigaBalance;
-const { items } = globalThis.MigaInventory;
+const I = globalThis.MigaInventory;
+const { items } = I;
 const L = globalThis.MigaLayout;
 
 // Mismas tiradas de recetas y propinas en cada ejecución.
@@ -19,8 +20,12 @@ function duration(seconds) {
     .map(n => String(n).padStart(2, '0')).join(':');
 }
 function tap(game) {
+  const bill = game.seats.find(a => a.phase === 'bill');
+  if (bill) return game.tap(bill);
   const tip = game.seats.find(a => a.tip > 0);
   if (tip) return game.collect(tip);
+  const waiting = game.seats.find(a => a.phase === 'ready' && !game.s.waiter) || game.seats.find(a => a.phase === 'order');
+  if (waiting) return game.tap(waiting);
   const orders = game.seats.filter(a => ['cook', 'eat', 'carry'].includes(a.phase));
   orders.sort((a, b) => Number(a.helped) - Number(b.helped) || Number(a.phase === 'eat') - Number(b.phase === 'eat'));
   if (orders.length) game.tap(orders[0]);
@@ -48,12 +53,15 @@ const cells = [];
 for (let u = 0; u < bounds; u++) for (let v = 0; v < bounds; v++) cells.push({u,v});
 
 function nextDecor(game) {
-  const {stock} = game.s;
-  const unlocked = decor.filter(i => i.level <= game.level);
-  // Comprar modelos distintos antes de repetir los de mayor puntaje.
-  return unlocked.find(i => !stock[i.id]) ||
-    unlocked.filter(i => i.kind === 'decor' && !i.rug && stock[i.id] < 4)
-      .sort((a,b) => b.points - a.points || stock[a.id] - stock[b.id] || a.price - b.price)[0];
+  const {s} = game, fame = I.fame(s), luck = I.luck(s);
+  // La pieza más barata que hoy suma fama o mejora la suerte.
+  return decor.find(i => {
+    if (i.level > game.level || s.stock[i.id]) return false;
+    if (MigaBalance.luck[i.id]) return MigaBalance.luck[i.id] > luck;
+    const next = i.kind === 'finish' ? {...s, [i.id.slice(0,-1)]: Number(i.id.slice(-1))}
+      : {...s, layout:[...s.layout, {k:i.id}]};
+    return I.fame(next) > fame;
+  });
 }
 
 function place(game, item) {
@@ -80,6 +88,12 @@ function shop(game) {
     while (game.job()?.ready) game.claim();
     const saving = game.level === levels.length;
     const options = [];
+    // Al abrirse una contratación, se ahorra para pagarla antes que nada.
+    const hire = MigaBalance.hires.find(key => !s[key] && game.required(key) <= game.level);
+    if (hire) {
+      if (!game.buy(hire)) break;
+      continue;
+    }
     function offer(cost, buy, priority = 1) {
       if (cost !== null && cost <= s.cash) options.push({weight:cost * priority, buy});
     }
@@ -90,7 +104,7 @@ function shop(game) {
     });
     if (!saving) {
       for (const key of ['help','plots','jar','run','cook']) {
-        if (game.required(key) <= game.level) offer(game.cost(key), () => game.buy(key));
+        if (!game.missing(key) && game.required(key) <= game.level) offer(game.cost(key), () => game.buy(key));
       }
       const pair = additions[s.stock.table - 2];
       if (pair && s.stock.table < game.level + 1) {
@@ -112,23 +126,26 @@ function shop(game) {
 
 function simulate(profile, seed) {
   Math.random = rng(seed);
-  const arrivals = {}, checkpoints = [];
+  const arrivals = {}, checkpoints = [], hired = {};
   let atTen, firstStar;
   const game = new Game(fresh(), (event, payload) => {
     if (event === 'level') {
       arrivals[payload.level] = Math.round(game.t);
       const s = game.s;
-      checkpoints.push({Tiempo:duration(Math.round(game.t)), Nivel:payload.level, Puntos:game.xp,
+      checkpoints.push({Tiempo:duration(Math.round(game.t)), Nivel:payload.level, Clientes:game.xp, Fama:game.fame, Llegadas:+game.arrivals.toFixed(2),
         Mesas:game.seats.length, Ampliaciones:s.plots, Objetos:s.layout.length,
         Mejoras:s.recipes.join('/'), Ventas:s.served, Ganancias:s.earned});
     }
   });
   for (let sec = 0; sec < 24 * 3600; sec++) {
-    if (profile.tap && sec % profile.tap === 0) {
+    // El perfil automático atiende hasta completar el equipo y después no toca más.
+    const pace = game.auto ? profile.tap : profile.tap || 2;
+    if (pace && sec % pace === 0) {
       tap(game);
       game.rush();
     }
-    if (sec % profile.shop === 0) shop(game);
+    if (sec % (game.auto ? profile.shop : Math.min(30, profile.shop)) === 0) shop(game);
+    for (const key of MigaBalance.hires) if (game.s[key]) hired[key] ??= sec;
     if (sec === 600) atTen = [game.level, game.available().length, game.seats.length];
     if (game.canMove) {
       firstStar = sec;
@@ -138,11 +155,12 @@ function simulate(profile, seed) {
   }
   assert.ok(parseSave(JSON.stringify(game.s)), 'La simulación produjo una partida inválida');
   assert.ok(firstStar, 'Sin estrella en 24 h. Revisá las rutas, la economía y el espacio para decorar. Nivel ' +
-    game.level + ', puntos ' + game.xp + ', monedas ' + game.s.cash);
+    game.level + ', clientes ' + game.xp + ', monedas ' + game.s.cash);
   assert.ok(firstStar > 600 && atTen[0] < levels.length, 'Se alcanza el final en diez minutos o menos');
   const row = {
     Semilla: seed,
     Perfil: profile.name,
+    'Mozo/chef/cajera': MigaBalance.hires.map(key => duration(hired[key])).join(' '),
     '10 min (nivel/platos de carta/mesas)': atTen.join('/'),
     ...Object.fromEntries(Object.entries(arrivals).map(([level, time]) => ['Nv. ' + level, duration(time)])),
     'Primera estrella': duration(firstStar)

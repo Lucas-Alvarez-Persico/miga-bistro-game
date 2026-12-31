@@ -4,7 +4,9 @@ const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../src/core/model.js');
 
-const { Game, fresh, parseSave, levels, upgrades } = globalThis.Miga;
+const { Game, parseSave, levels, upgrades } = globalThis.Miga;
+// Partida nueva con el equipo ya contratado. La etapa manual tiene sus propias pruebas.
+const fresh = () => ({ ...Miga.fresh(), waiter: 1, chef: 1, cashier: 1 });
 const L = globalThis.MigaLayout;
 const I = globalThis.MigaInventory;
 const { make, center } = L;
@@ -25,6 +27,7 @@ beforeEach(t => {
       setItem: (key, value) => store.set(key, String(value))
     }
   });
+  localStorage.setItem(Miga.key, JSON.stringify(fresh()));
   t.after(() => {
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
     else delete globalThis.localStorage;
@@ -76,11 +79,11 @@ test('Cada ampliación habilita 16 casillas con rutas reales y persiste sin rega
   for (const [i, [u, v]] of L.extensions.entries()) {
     const layout = [make('hob', 5, 2), table(u + 2, v + 1), make('chair', u + 2, v + 2, 2)];
     const before = game.s.cash;
-    game.s.best = levels[required[i] - 2];
+    game.s.xp = levels[required[i] - 2];
     assert.equal(game.buy('plots'), false);
     assert.equal(game.remodel(draft(game, layout)), false);
     assert.equal(game.s.cash, before);
-    game.s.best = levels[required[i] - 1];
+    game.s.xp = levels[required[i] - 1];
     assert.ok(game.buy('plots'));
     assert.equal(game.s.cash, before - costs[i]);
     assert.equal(game.s.plots, i + 1);
@@ -198,7 +201,8 @@ test('Una mesa sin silla, mal orientada o aislada no recibe pedidos y las demás
   }
 });
 
-test('Acercar la cocina mejora el tiempo real, la estimación y el ingreso por ausencia', () => {
+test('Acercar la cocina mejora el tiempo real, la estimación y el ingreso por ausencia', t => {
+  t.mock.method(Math, 'random', () => .5);
   function measure(layout, express = false) {
     const game = new Game({ ...fresh(), layout });
     const seat = game.seats[0];
@@ -285,7 +289,7 @@ test('Cada compra exige nivel y saldo, añade una unidad y persiste antes de mod
   game.s.served = 100_000;
   assert.equal(game.purchase(item.id), false);
   assert.equal(game.s.cash, item.price);
-  game.s.best = levels[item.level - 1];
+  game.s.xp = levels[item.level - 1];
   game.s.cash--;
   assert.equal(game.purchase(item.id), false);
   assert.equal(game.s.cash, item.price - 1);
@@ -310,7 +314,7 @@ test('Cada compra exige nivel y saldo, añade una unidad y persiste antes de mod
 });
 
 test('La cocina es única, el inventario admite 16 mesas y los acabados se compran por separado', () => {
-  const game = new Game({ ...fresh(), best: levels.at(-1), cash: 1_000_000 });
+  const game = new Game({ ...fresh(), xp: levels.at(-1), cash: 1_000_000 });
   assert.equal(game.purchase('hob'), false);
   assert.equal(game.purchase('inexistente'), false);
   for (let i = 2; i < 16; i++) assert.ok(game.purchase('table'));
@@ -331,21 +335,19 @@ test('La cocina es única, el inventario admite 16 mesas y los acabados se compr
   }
 });
 
-test('El nivel sube al colocar decoración y se conserva al guardarla en el inventario', () => {
+test('La fama sigue al plano guardado y se conserva al recargar', () => {
   const game = new Game({ ...fresh(), cash: 10_000 });
-  const original = game.points();
+  const original = I.fame(game.s);
   const additions = [make('cactus', 0, 0), make('pie', 0, 1), make('vela', 0, 2)];
   for (const p of additions) assert.ok(game.purchase(p.k));
-  assert.equal(game.points(), original);
-  assert.equal(game.level, 1);
+  assert.equal(I.fame(game.s), original);
   assert.ok(game.remodel(draft(game, [...game.s.layout, ...additions])));
-  const best = game.points();
-  assert.ok(best > original);
-  assert.ok(game.level > 1);
+  const decorated = I.fame(game.s);
+  assert.ok(decorated > original);
+  assert.equal(I.fame(new Game().s), decorated);
   assert.ok(game.remodel(draft(game, L.initial())));
-  assert.equal(game.points(), original);
-  assert.equal(new Game().xp, best);
-  assert.equal(new Game().level, game.level);
+  assert.equal(I.fame(new Game().s), original);
+  assert.equal(new Game().level, 1);
 });
 
 test('Las partidas anteriores al editor reciben un plano utilizable y conservan la caja y sus seis mesas', () => {

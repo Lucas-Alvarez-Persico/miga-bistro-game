@@ -62,7 +62,10 @@ lana;Canasta de ovillos;Tesoros;45;1;0;5;La mitad de los ovillos ya terminó deb
 cama;Siesta de domingo;Tesoros;110;1;0;6;Un almohadón reservado para la siesta después del almuerzo.;builtin:cama;decor
 pecera;Pez dorado;Tesoros;410;2;0;10;El vecino más silencioso del bistró.;builtin:pecera;decor
 rascador;Árbol de gatos;Tesoros;1300;3;0;14;Un mirador alto para vigilar la puerta de entrada.;builtin:rascador;decor
-suerte;Gato de la suerte;Tesoros;15200;4;0;20;Dicen que saluda a cada persona que pasa.;builtin:suerte;decor
+gato-cobre;Gatito de cobre;Suerte;600;2;0;0;Saluda con la patita y acerca a los primeros curiosos.;builtin:gato-cobre;decor
+suerte;Gatito de plata;Suerte;15200;4;0;0;Dicen que su brillo se ve desde la otra cuadra.;builtin:suerte;decor
+gato-oro;Gatito de oro;Suerte;900000;6;0;0;Cada saludo suyo trae a alguien nuevo a la puerta.;builtin:gato-oro;decor
+gato-diamante;Gatito de diamante;Suerte;6000000;8;0;0;La joya del barrio. Nadie pasa sin entrar a mirarlo.;builtin:gato-diamante;decor
 fuente;Fuente del patio;Tesoros;162000;5;0;26;Agua fresca para las tardes de verano.;builtin:fuente;decor
 acuario;Acuario tropical;Tesoros;1050000;6;0;32;Un cardumen de colores cruza el salón sin mojar el piso.;builtin:acuario;decor
 trofeo;Copa de la ciudad;Tesoros;13200000;8;0;50;La copa del concurso de cocina de los ocho barrios.;builtin:trofeo;decor

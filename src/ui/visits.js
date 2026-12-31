@@ -24,7 +24,7 @@ function readPlan(raw){
   if(!L.validate(s.layout,legacy?4+s.tables:16,[...L.catalog.keys()],s.plots))return null;
   const {name,stars,theme,cloth,floor,lamps,plots,layout}=s;
   // Previsualización aislada. Nunca se importa la economía ni se persiste el local visitado.
-  const g=new Miga.Game({...Miga.fresh(),name,stars,theme,cloth,floor,lamps,plots,layout});
+  const g=new Miga.Game({...Miga.fresh(),waiter:1,chef:1,cashier:1,name,stars,theme,cloth,floor,lamps,plots,layout});
   g.save=()=>false;
   return g;
 }
@@ -101,7 +101,7 @@ function options(){
 }
 function comparison(game){
   if(!friend)return options();
-  const section=(g,label)=>'<article><h3>'+label+'</h3><canvas></canvas><p><strong>'+fixed(L.metrics(g.plan,2.1,8.2,0).plates)+' platos/min</strong> · '+fixed(g.plan.walk)+' pasos por cliente</p></article>';
+  const section=(g,label)=>'<article><h3>'+label+'</h3><canvas></canvas><p><strong>'+fixed(L.metrics(g.plan,2.1,8.2,0,g.wait).plates)+' platos/min</strong> · Fama '+g.fame+' · '+fixed(g.plan.walk)+' pasos por cliente</p></article>';
   return '<div class="comparison">'+section(game,'Tu local')+section(friend,'De visita')+'</div><p>Estimación con un chef y un mozo sin mejoras. Tocá una postal para ampliarla.</p><button class="claim" data-panel="friends">Volver a visitas</button>';
 }
 function render(game){

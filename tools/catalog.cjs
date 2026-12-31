@@ -19,7 +19,8 @@ const drawings = [
   'baldosa tablas damero sandia felpudo estepa estanque sol rosas estrellas vitrales reina',
   'baguette vajilla frutas alacena vitrina espresso carrito pochoclo',
   'mate radio buzon guitarra gramofono caminito bondi obelisco',
-  'lana cama pecera rascador suerte fuente acuario trofeo'
+  'lana cama pecera rascador suerte fuente acuario trofeo',
+  'gato-cobre gato-oro gato-diamante'
 ].join(' ').split(' ');
 const columns = {
   muebles: 'id nombre grupo precio nivel alfombra puntos descripcion sprite tipo',

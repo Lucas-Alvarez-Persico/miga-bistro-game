@@ -4,7 +4,9 @@ const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../src/core/model.js');
 
-const { Game, fresh, parseSave, dayLength, levels } = globalThis.Miga;
+const { Game, parseSave, dayLength, levels } = globalThis.Miga;
+// Partida nueva con el equipo ya contratado. La etapa manual tiene sus propias pruebas.
+const fresh = () => ({ ...Miga.fresh(), waiter: 1, chef: 1, cashier: 1 });
 const { dishes, guests } = globalThis.MigaContent;
 const { openingCost, openingPlates } = globalThis.MigaBalance;
 const dish = id => dishes.findIndex(d => d.id === id);
@@ -24,48 +26,109 @@ beforeEach(t => {
 });
 
 function kitchen() {
-  const game = new Game({ ...fresh(), best: levels.at(-1), cash: 1_000_000_000 });
+  const game = new Game({ ...fresh(), xp: levels.at(-1), cash: 1_000_000_000 });
   for (const i of dishes.keys()) {
     if (!game.s.recipes[i]) assert.ok(game.buy('dish', i), dishes[i].id);
   }
   return game;
 }
 
-test('El nivel sube al colocar la decoración y se conserva al guardarla', () => {
+test('La decoración da fama según el salón actual y no cambia el nivel', () => {
   const changes = [];
   const game = new Game({ ...fresh(), cash: 10_000 }, (event, data) => {
-    if (event === 'level') changes.push(data.level);
+    if (['fame', 'level'].includes(event)) changes.push([event, data.fame ?? data.level]);
   });
   const { s } = game;
   const layout = s.layout;
-  const original = game.points();
-  s.served = 100_000;
-  assert.equal(game.level, 1);
-  assert.equal(game.buy('dish', dish('cafe')), false);
-  assert.equal(game.buy('jar'), false);
+  assert.equal(game.fame, 1);
+  assert.equal(game.arrivals, 1);
+  for (const id of ['vela', 'hongo', 'pie']) assert.ok(game.purchase(id));
+  assert.equal(game.fame, 1);
   assert.equal(game.purchase('limon'), false);
-  assert.ok(game.purchase('vela'));
-  assert.ok(game.purchase('pie'));
-  assert.equal(game.points(), original);
-  assert.equal(game.level, 1);
 
-  const lights = [MigaLayout.make('vela', 0, 6), MigaLayout.make('pie', 0, 7)];
-  const draft = { ...s, layout: layout.concat(lights) };
-  assert.ok(game.points(draft) >= levels[1]);
-  assert.equal(game.level, 1);
-  assert.ok(game.remodel(draft));
+  const lights = [MigaLayout.make('vela', 0, 6), MigaLayout.make('pie', 0, 7), MigaLayout.make('hongo', 0, 8)];
+  assert.ok(game.remodel({ ...s, layout: layout.concat(lights.slice(1)) }));
+  const points = MigaInventory.fame(s);
+  assert.ok(game.remodel({ ...s, layout: layout.concat(lights) }));
+  assert.equal(MigaInventory.fame(s), points); // La tercera luz, más barata, no suma.
+  s.xp = levels[1];
+  assert.ok(game.purchase('lamps1'));
+  assert.ok(game.remodel({ ...s, lamps: 1 }));
+  assert.equal(game.fame, 2);
+  closeTo(game.arrivals, 1.15);
+  assert.ok(game.remodel({ ...s, layout, lamps: 0 }));
+  assert.equal(game.fame, 1);
   assert.equal(game.level, 2);
-  assert.ok(game.buy('dish', dish('cafe')));
-  assert.ok(game.buy('jar'));
-  assert.ok(game.purchase('limon'));
+  assert.deepEqual(changes, [['fame', 2]]);
+});
 
-  const record = game.xp;
-  assert.ok(game.remodel({ ...s, layout }));
-  assert.equal(game.points(), original);
-  assert.equal(game.xp, record);
-  assert.equal(game.level, 2);
-  assert.deepEqual(changes, [2]);
-  assert.equal(new Game(parseSave(JSON.stringify(s))).level, 2);
+test('Llenar el salón con copias da la misma fama que una sola unidad', () => {
+  const s = fresh();
+  const lamps = n => ({ ...s, layout: s.layout.concat(Array.from({ length: n }, (_, i) =>
+    MigaLayout.make('farol', i % 10, Math.floor(i / 10)))) });
+  const one = MigaInventory.fame(lamps(1));
+  assert.ok(one > MigaInventory.fame(s));
+  assert.equal(MigaInventory.fame(lamps(60)), one);
+});
+
+test('Cada gatito de la suerte se abre en su nivel, es único y solo cuenta el mejor colocado', () => {
+  const cats = [['gato-cobre', 2], ['suerte', 4], ['gato-oro', 6], ['gato-diamante', 8]];
+  const { luck } = globalThis.MigaBalance;
+  const game = new Game({ ...fresh(), cash: 1_000_000_000 });
+  let layout = game.s.layout, previous = 1;
+  for (const [i, [id, level]] of cats.entries()) {
+    game.s.xp = levels[level - 1] - 1;
+    assert.equal(game.purchase(id), false);
+    game.s.xp++;
+    assert.ok(game.purchase(id));
+    assert.equal(game.purchase(id), false);
+    assert.equal(game.arrivals, previous);
+    layout = [...layout, MigaLayout.make(id, 0, 1 + i)];
+    assert.ok(game.remodel({ ...game.s, layout }));
+    assert.equal(game.fame, 1);
+    assert.equal(game.arrivals, luck[id]);
+    assert.ok(luck[id] > previous);
+    previous = luck[id];
+  }
+});
+
+test('Un mejor ritmo de llegada atiende más clientes en el mismo tiempo', t => {
+  t.mock.method(Math, 'random', () => .5);
+  const served = extra => {
+    const s = fresh();
+    s.layout = s.layout.concat(extra);
+    s.stock = { ...MigaInventory.placed(s) };
+    const game = new Game(s);
+    const rate = game.rate();
+    for (let i = 0; i < 18000; i++) game.tick(.1);
+    return [game.s.served, rate];
+  };
+  const [base, rate] = served([]);
+  const [lucky, better] = served([MigaLayout.make('gato-diamante', 0, 1)]);
+  assert.ok(lucky > base * 1.1, `${lucky} contra ${base}`);
+  assert.ok(better > rate);
+});
+
+test('Las partidas anteriores conservan el nivel, el avance y todos sus gatos de la suerte', () => {
+  const old = [0, 25, 70, 145, 250, 380, 535, 720];
+  const save = best => {
+    const { xp, waiter, chef, cashier, ...s } = fresh();
+    const extra = [MigaLayout.make('suerte', 0, 1), MigaLayout.make('suerte', 0, 2)];
+    return JSON.stringify({ ...s, version: 2, best, layout: s.layout.concat(extra), stock: { ...s.stock, suerte: 3 } });
+  };
+  for (const [i, best] of old.entries()) {
+    const s = parseSave(save(best));
+    assert.equal(s.xp, levels[i]);
+    assert.equal(s.version, 4);
+    assert.ok(new Game(s).auto);
+    assert.equal(s.stock.suerte, 3);
+    assert.equal(new Game(s).arrivals, globalThis.MigaBalance.luck.suerte);
+    if (i) assert.equal(new Game(parseSave(save(best - 1))).level, i);
+  }
+  const half = parseSave(save(485)).xp;
+  assert.ok(half > levels[5] && half < levels[6]);
+  assert.equal(parseSave(save(-1)), null);
+  assert.equal(parseSave(save('720')), null);
 });
 
 test('Cada nivel amplía el grupo de vecinos y los recién llegados dejan más propina', t => {
@@ -73,7 +136,7 @@ test('Cada nivel amplía el grupo de vecinos y los recién llegados dejan más p
   const seat = game.seats[0];
   let previous = [], bestTip = 0;
   for (const [index, score] of levels.entries()) {
-    game.s.best = score;
+    game.s.xp = score;
     assert.equal(game.level, index + 1);
     const pool = game.clientele();
     assert.deepEqual(pool, guests.flatMap((g, i) => g.level <= index + 1 ? [i] : []));
@@ -90,7 +153,7 @@ test('Cada nivel amplía el grupo de vecinos y los recién llegados dejan más p
   let roll;
   t.mock.method(Math, 'random', () => roll);
   for (const score of [0, levels.at(-1)]) {
-    game.s.best = score;
+    game.s.xp = score;
     const others = game.seats.slice(1).map(a => a.cat.variant);
     const candidates = game.clientele().filter(id => !others.includes(id));
     const index = candidates.findIndex(id => guests[id].level === game.level);
@@ -116,7 +179,7 @@ test('Cada nivel amplía el grupo de vecinos y los recién llegados dejan más p
 });
 
 test('Las pasivas se acumulan al aprender platos y se combinan con las mejoras de equipo', () => {
-  const game = new Game({ ...fresh(), best: levels.at(-1), cash: 1_000_000 });
+  const game = new Game({ ...fresh(), xp: levels.at(-1), cash: 1_000_000 });
   const { s } = game;
   const baseSpeed = game.speed, baseDuration = game.duration, basePower = game.power;
   const value = id => dishes[dish(id)].value;
@@ -148,7 +211,7 @@ test('Las pasivas se acumulan al aprender platos y se combinan con las mejoras d
 });
 
 test('El bono de ñoquis solo multiplica las ventas durante la hora pico', () => {
-  const game = new Game({ ...fresh(), best: levels.at(-1), cash: 1_000_000 });
+  const game = new Game({ ...fresh(), xp: levels.at(-1), cash: 1_000_000 });
   const { s } = game;
   const normal = game.power;
   const plate = dish('noquis');

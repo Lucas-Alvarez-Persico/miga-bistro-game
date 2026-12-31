@@ -1,6 +1,6 @@
 # Miga Bistró
 
-Un restaurante de gatos con cocina, servicio automático y un editor isométrico. Podés jugar sin conexión. El primer clic activa el sonido.
+Un restaurante de gatos con cocina, un equipo para contratar y un editor isométrico. Podés jugar sin conexión. El primer clic activa el sonido.
 
 ## Entregas del equipo
 
@@ -22,7 +22,7 @@ La [edición portátil](Miga-Bistro.html) sigue disponible. Abrila en Chrome o E
 
 **Para traer tu partida anterior**, abrí el HTML en el navegador y la ubicación donde jugabas, entrá a **Ajustes → Exportar copia** y cargá ese JSON en **Ajustes → Importar copia** dentro de la app. Cada entorno guarda su propia partida. La app de Windows usa el perfil local `%LOCALAPPDATA%\MigaBistro\Perfil`.
 
-Los guardados anteriores se convierten al abrirlos. Se mantienen la caja, los platos, las estrellas, el nivel ya alcanzado y el diseño. Se acredita cada unidad colocada y al menos una de cada diseño desbloqueado. El sistema nuevo cuenta existencias por unidad. Una partida anterior conserva sus mesas. Las dos mesas iniciales son para partidas nuevas.
+Los guardados anteriores se convierten al abrirlos. Se mantienen la caja, los platos, las estrellas, el nivel ya alcanzado y el diseño. El Gato de la suerte anterior pasa a ser el Gatito de plata. Se acredita cada unidad colocada y al menos una de cada diseño desbloqueado. El sistema nuevo cuenta existencias por unidad. Una partida anterior conserva sus mesas. Las dos mesas iniciales son para partidas nuevas.
 
 ![Miga al empezar una partida](Vista-previa.png)
 
@@ -43,12 +43,25 @@ En **Salón → Editar salón** se pausa el servicio. La tienda vende una unidad
 - Empezás con dos mesas y dos sillas. Cada mesa atiende a un cliente por vez, necesita una silla orientada hacia ella y debe ser accesible desde la entrada y la cocina. El máximo es de 16 mesas.
 - Podés mover la cocina y girarla. El chef y el mozo de despacho necesitan libres las dos casillas amarillas. Arrastrá o tocá una pieza y después su destino. Usá R para girar, Supr para retirar y Ctrl+Z o Ctrl+Y para deshacer o rehacer.
 - **Rutas** muestra el camino de los mozos en verde. Elegí una mesa para ver en azul el acceso del cliente. Compará los pasos y los platos por minuto en la esquina superior. Las baldosas decorativas se pueden pisar y admiten muebles encima.
-- El nivel depende del mejor puntaje de decoración que guardaste. Las unidades repetidas suman menos. Quitar muebles conserva el nivel. En **Salón** podés sumar tres sectores de 4 × 4 al alcanzar los niveles 3, 5 y 7. La grilla pasa de 100 a 148 casillas.
+- Cada cliente atendido suma un punto de experiencia y con ella subís de nivel. La decoración no da experiencia.
+- La decoración da **fama**, con ocho niveles. Cada uno acerca un 15 % más rápido a los clientes. Cuentan los dos mejores modelos distintos de cada grupo y los acabados aplicados. Las copias no suman. La fama depende del salón guardado, así que baja si retirás piezas.
+- Los **gatitos de la suerte** multiplican el ritmo de llegada: cobre ×1,1 (nivel 2), plata ×1,2 (nivel 4), oro ×1,35 (nivel 6) y diamante ×1,5 (nivel 8). Hay uno de cada uno y cuenta el mejor que tengas colocado.
+- En **Salón** podés sumar tres sectores de 4 × 4 al alcanzar los niveles 3, 5 y 7. La grilla pasa de 100 a 148 casillas.
 - En **Barrio** conocé a los doce vecinos y sus propinas. En **Salón → Compartir y visitar** podés bajar una postal o una invitación `.miga.json` y comparar dos restaurantes con el mismo personal. La invitación solo contiene datos del salón. Usá la misma versión del catálogo para ver los objetos personalizados.
 
 ![Comparación de salones](Visitas.png)
 
 ## Cocina y progreso
+
+Al empezar, cada pedido depende de vos. Tocalo para cocinarlo, tocalo de nuevo cuando esté listo para servirlo y tocá la moneda para cobrar. Los clientes esperan sin irse. En **Equipo** contratás a quienes hacen cada paso:
+
+| Contratación | Nivel | Precio | Qué automatiza |
+| --- | --- | --- | --- |
+| Tito, el mozo | 2 | 120 | Servir |
+| Coco, el chef | 3 | 400 | Cocinar |
+| Olivia, la cajera | 4 | 1.500 | Cobrar |
+
+Con los tres, el bistró funciona solo y genera ingresos por ausencia. Tocar sigue acelerando los pedidos y asegura propinas. Las mejoras de Cocina requieren al chef, y las de Servicio y el segundo mozo, a Tito. El equipo contratado se conserva al ganar una estrella. Las partidas guardadas antes de este cambio ya lo tienen completo.
 
 **Carta** permite elegir la especialidad y practicar cada receta. El especial habitual se pide el doble y paga un 25 % extra. Dos de cada tres días aparece un favorito. Si lo hacés especial, vale el doble, tiene cinco veces el peso de un plato común en el sorteo de pedidos y acelera el servicio un 12 %. Cada día dura cinco minutos de servicio.
 
@@ -65,9 +78,9 @@ En **Salón → Editar salón** se pausa el servicio. La tienda vende una unidad
 
 Cada práctica tiene tres rondas y su propia espera de 55 segundos de servicio. Tres aciertos suman un rango de maestría, hasta cinco. Cada rango agrega un 10 % al valor base de esa receta y un 20 % de su pasiva inicial. Tocá pedidos para adelantar el servicio. Juntar propinas antes de diez segundos permite alcanzar un multiplicador de ×3. La hora pico dura veinte segundos. La barra espaciadora la activa cuando la campana está llena.
 
-La primera estrella requiere nivel 8, toda la carta, 6.000 platos servidos y 5.000.000 de monedas. Al mudarte conservás el salón, el inventario, las ampliaciones, el nivel, las maestrías y el álbum de vecinos. Volvés a entrenar al personal y a aprender las recetas. Cada estrella aporta un 50 % extra sobre el ingreso base.
+La primera estrella requiere nivel 8, toda la carta, 4.500 platos servidos y 5.000.000 de monedas. Al mudarte conservás el salón, el inventario, las ampliaciones, el nivel, las maestrías y el álbum de vecinos. También conservás al equipo contratado. Volvés a comprar sus mejoras y a aprender las recetas. Cada estrella aporta un 50 % extra sobre el ingreso base.
 
-El simulador con semilla 42 llegó a la primera estrella en unas 2 h 26 min con un toque por segundo, 5 h 15 min con un toque cada cinco segundos y 12 h sin tocar pedidos. Los tres perfiles compran, decoran y cambian el especial periódicamente. Son estimaciones sin prácticas, pausas de edición ni ganancias por ausencia. Al volver después de un minuto, el equipo aporta el 25 % del ingreso estimado por un máximo de cuatro horas.
+El simulador con semilla 42 llegó a la primera estrella en unas 3 h con un toque por segundo, 4 h 52 min con un toque cada cinco segundos y algo más de 11 h si se deja de tocar al completar el equipo. Los tres perfiles compran, decoran y cambian el especial periódicamente. Son estimaciones sin prácticas, pausas de edición ni ganancias por ausencia. Al volver después de un minuto, el equipo completo aporta el 25 % del ingreso estimado por un máximo de cuatro horas.
 
 ## Trabajar en equipo
 

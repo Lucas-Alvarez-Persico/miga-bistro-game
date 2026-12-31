@@ -16,7 +16,13 @@
     return Math.round(value / step) * step;
   };
   const costs = initial => training.map((_, n) => rounded(initial * 1.98 ** n));
+  // Cada contratación automatiza un paso del servicio. Antes lo hace el jugador.
+  const hires = ['waiter', 'chef', 'cashier'];
+  const needs = {cook:'chef', run:'waiter', help:'waiter'};
   const upgrades = {
+    waiter: ['Tito, el mozo', [120], [2]],
+    chef: ['Coco, el chef', [400], [3]],
+    cashier: ['Olivia, la cajera', [1_500], [4]],
     cook: ['Cocina', costs(100), training],
     run: ['Servicio', costs(120), training],
     help: ['Segundo mozo', [4_800], [3]],
@@ -35,18 +41,29 @@
     return n === 0 ? menu[i][2] : rounded(menu[i][1] * 8 * 1.55 ** (n - 1));
   }
 
-  // Puntaje del mejor diseño aplicado. Reordenar o guardar conserva el nivel.
-  const levels = [0, 25, 70, 145, 250, 380, 535, 720];
+  // Experiencia del bistró. Cada cliente atendido suma un punto.
+  const levels = [0, 10, 30, 100, 280, 700, 1_600, 3_300];
+
+  // La fama depende del salón actual. Cada nivel acerca más rápido a los
+  // clientes, y el mejor gato de la suerte colocado multiplica ese ritmo.
+  const fame = [0, 25, 60, 110, 180, 270, 380, 500];
+  const fameBonus = .15;
+  const famePicks = 2;
+  const arrivalWait = 18;
+  const luck = {'gato-cobre':1.1, suerte:1.2, 'gato-oro':1.35, 'gato-diamante':1.5};
   const openingCost = 5_000_000;
-  const openingPlates = 6_000;
+  const openingPlates = 4_500;
   const bonusPerStar = .5;
   const errands = [
-    ['Tocá 3 pedidos', 'touch', 3, 40, 'Tocá los globos con comida para adelantar la cocina.'],
+    ['Atendé 3 clientes', 'served', 3, 40, 'Tocá el pedido para cocinarlo, tocalo de nuevo cuando esté listo para servirlo y, al final, tocá la moneda para cobrar.'],
     ['Mejorá un plato', 'recipes', 1, 45, 'En Carta, subí de nivel cualquiera de tus recetas.'],
     ['Juntá 3 propinas', 'tips', 3, 60, 'Tocá las monedas doradas sobre las mesas.'],
+    ['Contratá al mozo', 'waiter', 1, 60, 'En nivel 2, contratá a Tito en Equipo para que lleve los platos por vos.'],
     ['Activá la hora pico', 'rush', 1, 85, 'Llená la campana atendiendo pedidos y juntando propinas. Tocala cuando brille.'],
     ['Sumá una mesa', 'tables', 1, 160, 'Comprá y colocá una mesa y una silla en Diseñar.'],
+    ['Contratá al chef', 'chef', 1, 200, 'En nivel 3, contratá a Coco en Equipo para que cocine sin que toques cada pedido.'],
     ['Aprendé el flan', 'flan', 1, 450, 'Desbloqueá el flan con dulce en la Carta.'],
+    ['Contratá a la cajera', 'cashier', 1, 600, 'En nivel 4, contratá a Olivia en Equipo. Con los tres, el bistró funciona solo.'],
     ['Contratá otro mozo', 'help', 1, 850, 'Buscá a la segunda moza en Equipo.'],
     ['Cambiá el ambiente', 'decor', 1, 900, 'Comprá un piso, mantel, iluminación o color en Diseñar.'],
     ['Serví 250 platos', 'served', 250, 1_600, 'Cada comensal atendido suma un plato.'],
@@ -59,7 +76,7 @@
     ['Conseguí una estrella', 'stars', 1, 550, 'Abrí tu próximo bistró desde Barrio.']
   ];
   globalThis.MigaBalance = {
-    menu, themes, upgrades, levels, errands, dishCap, dishCost,
-    dishMultiplier, openingCost, openingPlates, bonusPerStar
+    menu, themes, hires, needs, upgrades, levels, errands, dishCap, dishCost,
+    dishMultiplier, fame, fameBonus, famePicks, arrivalWait, luck, openingCost, openingPlates, bonusPerStar
   };
 })();

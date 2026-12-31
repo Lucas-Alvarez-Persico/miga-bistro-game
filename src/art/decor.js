@@ -802,18 +802,28 @@ register('rascador',()=>{
   kitten(-10,-104,.85,honey);
   at(-32,-87,()=>{line(0,0,0,31,ink,1.5);yarn(0,31,.51,rose)},1,.19*Math.sin(time*2))
 });
-register('suerte',()=>{
+// Los cuatro gatos de la suerte comparten la pose y cambian de material.
+const lucky=(id,{body,belly,ear,base,coin,mark,gem})=>register(id,()=>{
   shadow(36);
-  oval(0,-3,34,10,trim);oval(0,-7,34,10,red);
-  oval(0,-34,23,26,light);
-  for(let k of [-1,1])oval(k*12,-11,11,6,cream);
+  oval(0,-3,34,10,trim);oval(0,-7,34,10,base);
+  oval(0,-34,23,26,body);dot(-10,-42,5,11,shine,.35);
+  for(let k of [-1,1])oval(k*12,-11,11,6,belly);
   at(-15,-33,()=>{
-    rect(-8,-33,16,36,7,light);oval(0,-34,10,10,cream);paw(0,-33,.56,rose)
+    rect(-8,-33,16,36,7,body);oval(0,-34,10,10,belly);paw(0,-33,.56,ear)
   },1,-.45-.15*Math.cos(time*4));
-  kitten(4,-67,1.17,cream);
-  rect(-15,-52,34,7,4,red);oval(0,-46,6,6,gold);
-  oval(12,-27,12,16,gold);paw(12,-26,.63,brass);oval(24,-33,6,9,light)
+  kitten(4,-67,1.17,body);
+  rect(-15,-52,34,7,4,base);oval(0,-46,6,6,gold);
+  if(gem){
+    poly([12,-10,-3,-29,3,-38,21,-38,27,-29],coin);
+    line(-3,-29,27,-29,mark,1.6);line(6,-29,12,-11,mark,1.6);line(18,-29,12,-11,mark,1.6);
+    for(const [x,y,n] of [[-26,-20,0],[27,-84,2],[-20,-88,4]])shineAt(x,y,5+2*Math.sin(time*3+n));
+  }else{oval(12,-27,12,16,coin);paw(12,-26,.63,mark)}
+  oval(24,-33,6,9,body)
 });
+lucky('gato-cobre',{body:'#d98a5b',belly:'#f3bd93',ear:'#a9542f',base:jade,coin:'#f0a876',mark:'#a9542f'});
+lucky('suerte',{body:'#cfd8dd',belly:'#f3f7f7',ear:'#8b9aa5',base:blue,coin:'#e8eef0',mark:'#8b9aa5'});
+lucky('gato-oro',{body:'#ffcb45',belly:'#fff0a8',ear:'#d98a22',base:red,coin:'#ffe27a',mark:brass});
+lucky('gato-diamante',{body:'#bdeff5',belly:'#f4feff',ear:'#76b9dc',base:mauve,coin:'#8fe0f2',mark:'#4b9ec4',gem:true});
 register('fuente',()=>{
   shadow(44);
   oval(0,-8,42,17,'#708c86');oval(0,-15,42,17,'#b6c7a5');oval(0,-15,34,12,water);

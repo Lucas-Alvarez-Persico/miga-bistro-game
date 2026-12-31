@@ -66,7 +66,7 @@ test('Se abren invitaciones antiguas de diez mesas sin conceder ampliaciones',()
 });
 
 test('Una visita y una mudanza conservan 16 mesas y todos los gatos tienen una variante válida',()=>{
-  const s={...Miga.fresh(),served:10600,best:Miga.levels.at(-1),cash:10000000,plots:3,layout:fullRoom()};
+  const s={...Miga.fresh(),waiter:1,chef:1,cashier:1,served:10600,xp: Miga.levels.at(-1),cash:10000000,plots:3,layout:fullRoom()};
   s.recipes.fill(1);
   s.stock={...MigaInventory.placed(s),cactus:3};
   const game=new Miga.Game(s);
@@ -87,11 +87,12 @@ test('Una visita y una mudanza conservan 16 mesas y todos los gatos tienen una v
   }
 });
 
-test('Con cuatro mesas, cambiar solo la ubicación de la cocina afecta las ventas en diez minutos',()=>{
+test('Con cuatro mesas, cambiar solo la ubicación de la cocina afecta las ventas en diez minutos',t=>{
+  t.mock.method(Math,'random',()=>.5);
   function serve(u,v){
     const layout=L.legacy(4);
     Object.assign(layout.find(p=>p.k==='hob'),{u,v});
-    const s={...Miga.fresh(),layout};
+    const s={...Miga.fresh(),waiter:1,chef:1,cashier:1,layout};
     const game=new Miga.Game({...s,stock:MigaInventory.placed(s)});
     assert.ok(!game.plan.error);
     assert.equal(game.plan.live.length,4);

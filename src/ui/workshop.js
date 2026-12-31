@@ -109,7 +109,7 @@ class Workshop{
     const {name,layout,theme,cloth,floor,lamps}=game.s;
     this.draft={name,layout:structuredClone(layout),theme,cloth,floor,lamps};
     this.undo=[];this.redo=[];this.guides=true;this.group='';
-    this.original=L.metrics(game.plan,game.speed,game.duration,game.s.help).plates;
+    this.original=L.metrics(game.plan,game.speed,game.duration,game.s.help,game.wait).plates;
     this.clearSelection();setupPanel();
     $('design').hidden=false;$('local').value=name;
     this.events=new AbortController();
@@ -183,12 +183,26 @@ class Workshop{
   limit(a){
     if(a.kind==='finish'&&this.stock(a))return this.used(a)?'Aplicado':'En inventario';
     if(a.id==='hob')return 'Cocina única';
-    if(this.stock(a)>=I.cap(a.id))return 'Máx. '+I.cap(a.id)+(a.id==='table'?' mesas':' unidades');
+    if(this.stock(a)>=I.cap(a.id))return 'Máx. '+I.cap(a.id)+(a.id==='table'?' mesas':MigaBalance.luck[a.id]?' unidad':' unidades');
     return '';
   }
   remember(){
     this.undo.push(structuredClone(this.draft));if(this.undo.length>80)this.undo.shift();
     this.redo=[];
+  }
+  // Aporte real a la fama de sumar esta pieza al plano que se está armando.
+  gain(a){
+    const d=this.draft,next=a.kind==='finish'?{...d,[finishKey(a.id)]:Number(a.id.slice(finishKey(a.id).length))}:
+      {...d,layout:[...d.layout,{k:a.id}]};
+    return I.fame(next)-I.fame(d);
+  }
+  benefit(a){
+    const luck=MigaBalance.luck[a.id];
+    if(luck)return 'Llegadas ×'+luck.toLocaleString('es-AR');
+    if(a.kind==='furniture')return 'No da fama';
+    if(this.used(a))return 'Ya cuenta como colocado';
+    const gain=this.gain(a);
+    return gain>0?'+'+gain+' de fama':'No suma fama ahora';
   }
   clearSelection(){this.selected=this.brush=this.ghost=this.detail=null;this.blocked=false}
   setMode(mode){
@@ -251,7 +265,7 @@ class Workshop{
       b.classList.toggle('locked',locked);
       b.classList.toggle('current',(this.detail?.id||this.brush?.k||this.selected?.k)===a.id);
       b.classList.toggle('movable',free>0&&a.kind!=='finish');
-      b.title=a.description+' · '+a.points+' pts · '+freeText(free)+' · '+this.used(a)+' en uso';
+      b.title=a.description+' · '+this.benefit(a)+' · '+freeText(free)+' · '+this.used(a)+' en uso';
       b.lastElementChild.innerHTML=inventory?(free?freeText(free):this.used(a)+' en uso'):(limit||(locked?icon('lock')+'Nivel '+a.level:icon('coin')+priceText(a.price)));
     }
   }
@@ -262,7 +276,7 @@ class Workshop{
     const limit=this.limit(a),lock=a.level>g.level&&!limit,free=this.free(a);
     preview($('shopPreview'),a,this.draft);
     $('shopName').textContent=a.name;
-    $('shopPoints').innerHTML=icon('star')+a.points+' pts base';
+    $('shopPoints').innerHTML=icon('star')+this.benefit(a);
     $('shopDescription').textContent=a.description;
     $('shopCount').textContent='Nivel '+a.level+' · '+pretty(a.price)+' monedas · '+freeText(free)+' · '+this.used(a)+' en uso';
     const place=el('place'),buy=el('buy');
@@ -274,15 +288,15 @@ class Workshop{
   refresh(){
     const plan=this.plan=L.plan(this.pieces,this.plots),g=this.g;
     this.count=I.placed(this.draft);
-    const result=L.metrics(plan,g.speed,g.duration,g.s.help),diff=Math.round((result.plates-this.original)*10)/10;
+    const result=L.metrics(plan,g.speed,g.duration,g.s.help,MigaBalance.arrivalWait/I.arrivals(this.draft)),diff=Math.round((result.plates-this.original)*10)/10;
     $('stats').innerHTML='<b>'+plan.live.length+' / '+plan.tables.length+' mesas</b><span>'+rateText(plan.distance)+' pasos de ida</span><b>'+rateText(result.plates)+' platos/min</b><span class="'+(diff<0?'slower':'')+'">'+(diff===0?rateText(result.roundTrip)+' s por viaje':(diff>0?'+':'')+rateText(diff)+' por min')+'</span>';
     el('guide').classList.toggle('current',this.guides);
     el('undo').disabled=!this.undo.length;el('redo').disabled=!this.redo.length;
     el('apply').disabled=!!plan.error;
     $('wallet').innerHTML=icon('coin')+priceText(Math.floor(g.s.cash));
-    const score=g.points(this.draft),next=MigaBalance.levels[g.level];
-    $('planScore').innerHTML=icon('star')+'Nv. '+g.level+' · '+pretty(score)+(next?' / '+pretty(next):'')+' pts';
-    $('planScore').title='Decoración del plano · Récord '+pretty(g.xp)+' pts. Los desbloqueos se aplican al guardar.';
+    const score=I.fame(this.draft),fame=I.fameLevel(score),next=MigaBalance.fame[fame];
+    $('planScore').innerHTML=icon('star')+'Fama '+fame+' · '+pretty(score)+(next?' / '+pretty(next):'')+' pts';
+    $('planScore').title='Llegadas ×'+I.arrivals(this.draft).toLocaleString('es-AR',{maximumFractionDigits:2})+'. Cuentan los '+MigaBalance.famePicks+' mejores modelos distintos de cada grupo y los acabados. Solo cuenta el mejor gatito de la suerte.';
     if(document.activeElement!==$('local'))$('local').value=this.draft.name;
     this.renderShelf();this.renderDetail();
     const p=this.selected||this.brush;
@@ -298,7 +312,7 @@ class Workshop{
     notice.classList.toggle('danger',!!(plan.error||issue));
     notice.hidden=!!this.detail&&!plan.error&&!issue;
     let hint=this.mode==='inventory'?'Tocá una pieza libre para colocarla o elegí una en uso para moverla.':
-      this.mode==='room'?'Guardá para aplicar el nombre y la distribución.':'Elegí un artículo para ver su precio y sus puntos. Arrastrá los muebles del salón para moverlos.';
+      this.mode==='room'?'Guardá para aplicar el nombre y la distribución.':'Elegí un artículo para ver su precio y cuánta fama suma. Arrastrá los muebles del salón para moverlos.';
     if(p){
       hint=p.k==='hob'?'Girá la cocina para cambiar los accesos del chef y del mozo.':
         p.k==='chair'?'La flecha de la silla debe apuntar a una mesa vecina.':
