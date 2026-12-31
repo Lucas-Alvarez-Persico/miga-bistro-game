@@ -1,27 +1,22 @@
-// Iconos de Miga. Todas las ilustraciones tienen el mismo trazo que los personajes.
-window.icon=(name,cls='')=>{
+// Íconos de Miga. Los ilustrados son imágenes de assets/sprites/iconos y los signos van por código.
+(()=>{
+'use strict';
+const pictures=['coin','star','book','chef','sofa','barrio','bell','note','sun','moon','sound','mute','gear','lock','jar','empty','miss','route'];
+// Cada imagen se carga una sola vez, en un símbolo oculto, y los botones la reutilizan.
+// Así la caja puede cambiar todo el tiempo sin que la moneda parpadee.
+const store=document.createElement('div');
+store.setAttribute('aria-hidden','true');store.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+store.innerHTML='<svg width="0" height="0">'+pictures.map(name=>'<symbol id="ico-'+name+'" viewBox="0 0 64 64"><image width="64" height="64" href="'+MigaContent.images['assets/sprites/iconos/'+name+'.png']+'"/></symbol>').join('')+'</svg>';
+document.body.prepend(store);
 const lines={
-  coin:'<circle fill="#ef9224" cx="32" cy="35" r="26"/><circle fill="#ffdb45" cx="32" cy="31" r="26"/><circle fill="#ffb323" stroke="#e08a21" cx="32" cy="31" r="19"/><path d="M13 22Q19 11 32 10" stroke="#fffac1" stroke-width="4"/><g fill="#ffeb7c" stroke="#df8120" stroke-width="1.7"><path d="M21 39C21 35 28 28 32 28S43 35 43 39Q43 44 38 43Q32 41 26 43Q21 44 21 39Z"/><ellipse cx="20" cy="28" rx="3.4" ry="4.6"/><ellipse cx="28" cy="22" rx="3.4" ry="4.6"/><ellipse cx="37" cy="22" rx="3.4" ry="4.6"/><ellipse cx="44" cy="28" rx="3.4" ry="4.6"/></g><path d="M50 2L53 11L62 14L53 17L50 26L47 17L38 14L47 11Z" fill="#fffbd0" stroke="none"/>',
-  star:'<path fill="#ffca39" d="M27 9Q32 0 37 9L43 21L56 23Q64 24 58 31L48 41L50 54Q51 61 44 58L32 52L20 58Q12 62 14 53L16 40L6 31Q0 24 9 23L21 21Z"/><path d="M31 14L25 26L14 28" stroke="#fff7ae" stroke-width="4"/>',
-  book:'<g transform="rotate(-10 32 32)"><path fill="#ad4535" d="M9 12Q9 5 17 5H51Q55 5 55 9V56Q55 60 51 60H18Q9 60 9 52Z"/><path fill="#fff5cf" d="M15 46H54L52 51L54 56H15Q7 51 15 46Z"/><path fill="#f36d4b" d="M9 14Q9 6 17 6H52Q55 6 55 10V46H15L9 49Z"/><path d="M17 7V44M24 10H46" stroke="#ffb374"/><path d="M37 19Q32 12 26 18Q19 25 37 37Q55 24 48 18Q43 13 37 19Z" fill="#ffefae"/><path d="M33 50V62L39 58L45 62V50" fill="#77c3a1" stroke-width="2.4"/></g>',
-  chef:'<g transform="rotate(7 32 32)"><path d="M13 40C-4 35 4 10 19 15C24 0 45 3 46 15C63 12 67 35 52 39L51 54Q32 63 14 54Z" fill="#fffdf1"/><path d="M13 40Q22 44 51 39L50 52Q34 58 16 54Z" fill="#ffe9bb" stroke="none"/><path d="M14 45Q33 50 51 44M26 43L23 33M41 43L44 33" stroke="#b67b51" stroke-width="2.5"/><path d="M14 48Q32 53 51 48V55Q32 62 14 55Z" fill="#61bca0"/><path d="M13 21Q9 26 13 31" stroke="#f5ce9e" stroke-width="4"/></g>',
-  sofa:'<path d="M13 45L11 57Q14 61 19 59L23 49M51 45L53 57Q50 61 45 59L41 49" fill="#ad643a"/><rect x="12" y="9" width="40" height="38" rx="12" fill="#76c0a0"/><path d="M19 22Q20 14 29 15H38" stroke="#c2efd3" stroke-width="4"/><path d="M12 38Q32 31 52 38V49H12Z" fill="#a4d994"/><path d="M6 39C-3 24 22 22 19 37V42H45V36C43 22 67 25 58 39V47Q58 54 50 54H14Q6 54 6 47Z" fill="#4da58c"/><path d="M21 48H43" stroke="#87d5a4"/><circle cx="12" cy="33" r="3.4" fill="#ffda72" stroke-width="2"/><circle cx="52" cy="33" r="3.4" fill="#ffda72" stroke-width="2"/><path d="M52 2L55 9L62 12L55 15L52 22L49 15L42 12L49 9Z" fill="#ffe276" stroke-width="2"/>',
-  barrio:'<path d="M9 22H55V56H9Z" fill="#ffdda1"/><rect x="16" y="33" width="14" height="23" rx="2" fill="#71b59e"/><rect x="36" y="33" width="13" height="14" rx="1" fill="#90d6df"/><path d="M4 55H60" stroke-width="5"/><path fill="#ff8060" d="M13 11H51L60 23Q60 34 49 27Q43 33 37 27Q32 34 26 27Q20 33 15 27Q3 34 4 23Z"/><path d="M16 23L21 12H27L26 26Q19 32 16 26ZM38 26L37 12H43L48 23V26Q44 31 38 26Z" fill="#ffefc4" stroke="none"/><path d="M4 23H60" stroke-width="2"/><path d="M26 43V45" stroke="#ffe289"/>',
-  bell:'<circle cx="32" cy="12" r="6" fill="#fabb33"/><path d="M13 41Q17 32 17 27C18 9 46 9 47 27Q48 35 52 41Z" fill="#ffcb39"/><path d="M23 33Q24 23 29 22" stroke="#fffaad" stroke-width="4"/><path d="M29 39Q43 36 45 27L51 41Z" fill="#f5a025" stroke="none"/><circle cx="32" cy="49" r="7" fill="#ffdf65"/><rect x="9" y="40" width="46" height="9" rx="4.5" fill="#ffe16a"/><path d="M6 17L10 20M4 30H9M58 17L54 20M60 30H55" stroke="#fff3a0" stroke-width="4"/>',
-  note:'<g transform="rotate(-8 32 32)"><rect x="11" y="10" width="42" height="49" rx="6" fill="#eba85b"/><rect x="16" y="15" width="32" height="38" rx="3" fill="#fff9e4" stroke-width="2"/><rect x="23" y="5" width="18" height="13" rx="4" fill="#f59955"/><path d="M23 31L29 37L42 24" stroke="#3c9676" stroke-width="5"/><path d="M24 45H39" stroke="#b08264"/></g>',
-  sun:'<circle cx="32" cy="32" r="17" fill="#ffcc39"/><path d="M22 30Q24 22 32 22" stroke="#fff697" stroke-width="4"/><path d="M32 3V8M32 56V61M3 32H8M56 32H61M11 11L15 15M49 49L53 53M11 53L15 49M49 15L53 11" stroke="#b0672e" stroke-width="5"/>',
-  moon:'<path d="M35 6Q-3 11 9 43Q26 73 56 44Q28 50 35 6" fill="#ffde6d"/><path d="M48 5L51 14L59 17L51 20L48 29L45 20L37 17L45 14Z" fill="#ffe578"/>',
-  sound:'<path d="M9 24H19L33 12V52L19 40H9Z" fill="#815738"/><path d="M41 22Q51 32 41 42M48 14Q66 32 48 50" stroke-width="5"/>',
-  mute:'<path d="M7 24H17L31 12V52L17 40H7Z" fill="#815738"/><path d="M41 24L55 40M55 24L41 40" stroke-width="5"/>',
-  gear:'<path d="M26 5H38L40 12L46 15L53 13L59 24L53 30V35L59 40L53 51L46 49L40 52L38 59H26L24 52L18 49L11 51L5 40L11 35V30L5 24L11 13L18 15L24 12Z" fill="#be9564" stroke-width="4"/><circle cx="32" cy="32" r="10" fill="#fff7db" stroke-width="4"/>',
   cross:'<path d="M16 16L48 48M16 48L48 16" stroke-width="8"/>',
   plus:'<path d="M32 15V49M15 32H49" stroke-width="7"/>',
   minus:'<path d="M15 32H49" stroke-width="7"/>',
   fit:'<path d="M11 24V11H24M40 11H53V24M53 40V53H40M24 53H11V40" stroke-width="6"/>',
-  check:'<path d="M10 33L26 48L55 16" stroke-width="8"/>',
-  lock:'<path d="M19 31V20C19 2 45 2 45 20V31" stroke-width="6"/><rect x="10" y="26" width="44" height="32" rx="6" fill="#ffd35b"/><path d="M32 39V47" stroke-width="6"/>',
-  jar:'<path d="M18 12V20L12 28V50Q12 58 21 58H43Q52 58 52 50V28L46 20V12Z" fill="#b9e3d1"/><rect x="13" y="7" width="38" height="10" rx="4" fill="#ed9860"/><circle cx="27" cy="42" r="11" fill="#ffd749"/><circle cx="39" cy="38" r="10" fill="#ffcb32"/><path d="M20 27V35" stroke="#fff" stroke-width="4"/>'
+  check:'<path d="M10 33L26 48L55 16" stroke-width="8"/>'
 };
-return '<svg aria-hidden="true" class="ico '+cls+'" viewBox="0 0 64 64" fill="none" stroke="#583626" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">'+lines[name]+'</svg>';
-};
-
+// La campana lleva unos rayitos claros, que se leen sobre el botón rojo.
+const extra={bell:'<path d="M5 17L10 21M2 31H8M59 17L54 21M62 31H56" stroke="#fff3a0" stroke-width="4"/>'};
+window.icon=(name,cls='')=>'<svg aria-hidden="true" class="ico '+cls+'" viewBox="0 0 64 64" fill="none" stroke="#583626" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">'+
+  (lines[name]||'<use href="#ico-'+name+'" width="64" height="64"/>'+(extra[name]||''))+'</svg>';
+})();

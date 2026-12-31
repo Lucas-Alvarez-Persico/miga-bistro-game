@@ -31,7 +31,7 @@ function same(source,target){
   return fs.existsSync(target)&&fs.readFileSync(source).equals(fs.readFileSync(target));
 }
 const index=fs.readFileSync('index.html','utf8');
-const files=['index.html',...Array.from(index.matchAll(/(?:src|href)="([\w/.-]+\.(?:css|js))"/g),m=>m[1]),
+const files=['index.html',...Array.from(index.matchAll(/(?:src|href)="([\w/.-]+\.(?:css|js|png))"/g),m=>m[1]),
   ...fs.readdirSync('fonts').map(f=>'fonts/'+f),'audio/miga.mp3'];
 for(const file of files)copy(file,app+'/'+file);
 fs.writeFileSync(out+'/VERSION.txt','Miga Bistró v'+require('../package.json').version+'\r\n');

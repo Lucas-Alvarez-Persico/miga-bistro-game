@@ -169,7 +169,7 @@ test('Todo lo que cuelga de las paredes tiene su imagen', () => {
   const calls = [...(read('art.js') + read('kitchen.js')).matchAll(/MigaSprites\.(?:hang|pave)\([^,]*,([^\n]*)/g)];
   const names = new Set(calls.flatMap(([, call]) => call.match(/'[a-z-]+'/g).map(name => name.slice(1, -1))));
   const {images} = buildCatalog();
-  assert.equal(names.size, 21);
+  assert.equal(names.size, 22);
   for (const name of names) assert.ok(images['assets/sprites/pared/' + name + '.png'], name + ' no está en el catálogo');
 });
 
@@ -177,13 +177,65 @@ test('Los pisos y la barra tienen sus piezas', () => {
   const read = name => fs.readFileSync(path.join(__dirname, '../src/art/' + name), 'utf8');
   const {images} = buildCatalog(), source = read('art.js') + read('kitchen.js');
   // Cuántas piezas trae cada tira, en columnas y filas.
-  for (const [name, cols, rows] of [['tablas', 1, 6], ['mosaico', 4, 1], ['huellas', 4, 1], ['cocina', 4, 1], ['felpudo', 1, 1], ['barra', 1, 1]]) {
+  for (const [name, cols, rows] of [['tablas', 1, 6], ['mosaico', 4, 1], ['huellas', 4, 1], ['cocina', 4, 1], ['felpudo', 1, 1], ['barra', 1, 1], ['losas', 3, 2]]) {
     const file = 'assets/sprites/pisos/' + name + '.png';
     assert.ok(source.includes("'" + name + "'"), name + ' no se usa');
     assert.ok(images[file], name + ' no está en el catálogo');
     const sprite = decode(fs.readFileSync(path.join(__dirname, '..', file)));
     assert.equal(sprite.width % cols + sprite.height % rows, 0, name);
   }
+});
+
+test('La página trae el ícono del celular y la imagen para compartir', () => {
+  const root = path.join(__dirname, '..'), index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const size of [180, 192]) {
+    const file = 'assets/app/icono-' + size + '.png';
+    assert.ok(index.includes('href="' + file + '"'), file);
+    const {width, height, rgba} = decode(fs.readFileSync(path.join(root, file)));
+    assert.deepEqual([width, height], [size, size]);
+    // El celular pinta de negro lo transparente, así que el fondo va lleno.
+    assert.equal(rgba[3], 255);
+  }
+  const shared = index.match(/og:image" content="([^"]+)"/)[1];
+  assert.match(shared, /^https:/);
+  assert.ok(fs.statSync(path.join(root, 'assets/app', path.basename(shared))).size < 400000);
+});
+
+test('Los globos de pedido y las insignias existen', () => {
+  const root = path.join(__dirname, '..'), {images} = buildCatalog();
+  const art = fs.readFileSync(path.join(root, 'src/art/art.js'), 'utf8');
+  const calls = art.split('MigaSprites.badge(c,').slice(1).map(rest => rest.split(')')[0]);
+  const used = new Set(calls.flatMap(call => [...call.matchAll(/'([\w-]+)'/g)].map(m => m[1])));
+  for (const name of ['globo', 'globo-listo', 'pedir', 'listo', 'mejorar', 'insignia', 'coin', 'star']) assert.ok(used.has(name), name + ' no se dibuja');
+  for (const name of used) assert.ok(images['assets/sprites/iconos/' + name + '.png'], name + ' no está en el catálogo');
+  // Los dos globos se intercambian, así que comparten lienzo.
+  const size = name => {const {width, height} = decode(fs.readFileSync(path.join(root, 'assets/sprites/iconos', name + '.png')));return [width, height]};
+  assert.deepEqual(size('globo'), [400, 400]);
+  assert.deepEqual(size('globo-listo'), [400, 400]);
+});
+
+test('Todos los íconos que se usan existen', () => {
+  const root = path.join(__dirname, '..'), read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const {images} = buildCatalog(), icons = read('src/art/icons.js');
+  const pictures = [...icons.match(/pictures=\[(.*)\]/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]);
+  assert.equal(pictures.length, 18);
+  for (const name of pictures) {
+    assert.ok(images['assets/sprites/iconos/' + name + '.png'], name + ' no está en el catálogo');
+    const {width, height} = decode(fs.readFileSync(path.join(root, 'assets/sprites/iconos', name + '.png')));
+    assert.deepEqual([width, height], [192, 192], name);
+  }
+  const used = ['index.html', 'src/ui/main.js', 'src/ui/workshop.js', 'src/ui/visits.js', 'src/kitchen/minigames.js'].flatMap(name =>
+    [...read(name).matchAll(/(?:\bicon\(|data-icon=")([^)">]*)/g)].flatMap(([, call]) => call.match(/^\w+$/) ? [] : [...call.matchAll(/'(\w+)'/g)].map(m => m[1])).concat(
+      [...read(name).matchAll(/data-icon="(\w+)"/g)].map(m => m[1])));
+  assert.ok(used.length > 20);
+  for (const name of new Set(used)) assert.ok(pictures.includes(name) || new RegExp('^\\s*' + name + ':', 'm').test(icons), name + ' no tiene dibujo');
+});
+
+test('El pasto tiene sus matas', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/art/art.js'), 'utf8');
+  const {images} = buildCatalog(), names = new Set([...source.match(/const tufts=(.*)/)[1].matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]));
+  assert.equal(names.size, 6);
+  for (const name of names) assert.ok(images['assets/sprites/escenario/' + name + '.png'], name + ' no está en el catálogo');
 });
 
 test('La entrada tiene su cartel y su maceta', () => {

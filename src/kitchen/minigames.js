@@ -92,12 +92,9 @@
   function catFace(x,y,s=1){
     at(x,y,()=>whiskers(0,0),0,s);
   }
+  // Ganada, perdida o por jugar.
   function star(state){
-    const colors=state===true?[gold,'#fff4ae']:state===false?['#ef9473','#ffdac5']:['#edddbf','#fcf3dd'];
-    const mark=state===false?'<path d="M13 13L19 19M19 13L13 19" stroke="#8b3929" stroke-width="3"/>':'';
-    return '<svg class="'+(state?'mg-earned':'')+'" viewBox="0 0 32 32" stroke-linecap="round" stroke-linejoin="round">'+
-      '<path d="M14 4Q16 0 18 4L22 10L29 11Q32 12 29 15L24 20L25 27Q26 31 22 29L16 26L10 29Q6 31 7 27L8 20L3 15Q0 12 3 11L10 10Z" fill="'+colors[0]+'" stroke="'+ink+'" stroke-width="2"/>'+
-      '<path d="M15 7L12 12L7 13" stroke="'+colors[1]+'" stroke-width="2.5" fill="none"/>'+mark+'</svg>';
+    return icon(state===true?'star':state===false?'miss':'empty',state?'mg-earned':'');
   }
 
   // La masa se ensancha a medida que pasa el palo. No hay límite de tiempo.

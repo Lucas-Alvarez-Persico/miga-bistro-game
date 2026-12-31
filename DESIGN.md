@@ -161,7 +161,8 @@ node tools/sprite.cjs assets/referencia/arbol-original.jpeg assets/sprites/escen
 
   Las guías son [cajas-hornos.png](assets/referencia/laminas/cajas-hornos.png), [cajas-obrador.png](assets/referencia/laminas/cajas-obrador.png), [cajas-batidoras.png](assets/referencia/laminas/cajas-batidoras.png) y [cajas-cafeteras.png](assets/referencia/laminas/cajas-cafeteras.png).
 - **Paredes:** guardá la pieza en `assets/sprites/pared/`, recortada al ras y a dos píxeles por unidad. Dibujala de frente, sin perspectiva: la pared la inclina. Se coloca con `MigaSprites.hang` en `src/art/art.js` y `src/art/kitchen.js`. El letrero, la huella del cuadro y las lámparas se generan en verde azulado y toman el color de cada ambiente. La luz de base de cada uno está en `enamel`, en `src/art/sprites.js`. Pedí los carteles vacíos, porque el texto lo escribe el juego. Las guías son [pared.png](assets/referencia/laminas/pared.png) y [pared-chica.png](assets/referencia/laminas/pared-chica.png).
-- **Objetos con volumen en la pared:** lo que sobresale, como las ventanas, el estante, las sartenes, el reloj, el cuadro, la pizarra y el letrero, se genera ya en perspectiva y con el espesor visible arriba y del lado de afuera: a la derecha en la pared del salón y a la izquierda en la de la cocina. Los textos se escriben con `relief`, que los lleva hasta el frente del marco. Se coloca con `MigaSprites.hang` fuera del plano de la pared, para que no se incline dos veces, y lleva una sombra suave sobre el empapelado. Las guías son [reloj.png](assets/referencia/laminas/reloj.png), [marcos.png](assets/referencia/laminas/marcos.png), [letrero.png](assets/referencia/laminas/letrero.png), [ventanas.png](assets/referencia/laminas/ventanas.png) y [estante.png](assets/referencia/laminas/estante.png). Lo que se apoya en un estante, como los frascos, va derecho y no se inclina con la pared. En las ventanas el vidrio va hundido, así que del lado izquierdo y abajo se ve el interior del marco. No pongas toldos: van del lado de la calle y desde adentro no se ven.
+- **Objetos con volumen en la pared:** lo que sobresale, como las ventanas, el estante, las sartenes, el reloj, el cuadro, la pizarra y el letrero, se genera ya en perspectiva y con el espesor visible arriba y del lado de afuera: a la derecha en la pared del salón y a la izquierda en la de la cocina. Los textos se escriben con `relief`, que los lleva hasta el frente del marco. Se coloca con `MigaSprites.hang` fuera del plano de la pared, para que no se incline dos veces, y lleva una sombra suave sobre el empapelado. Las guías son [reloj.png](assets/referencia/laminas/reloj.png), [marcos.png](assets/referencia/laminas/marcos.png), [letrero.png](assets/referencia/laminas/letrero.png), [ventanas.png](assets/referencia/laminas/ventanas.png) y [estante.png](assets/referencia/laminas/estante.png). Lo que se apoya en un estante, como los frascos, va derecho y no se inclina con la pared. En las ventanas el vidrio va hundido, así que del lado izquierdo y abajo se ve el interior del marco. El vidrio de `ventana.png` y `ventanita.png` es translúcido, con unos reflejos: no pintes un paisaje. Lo que se ve es el jardín de verdad, que `seeThrough` recorta y dibuja detrás. Si cambiás el hueco del marco, ajustá sus cuatro esquinas. No pongas toldos: van del lado de la calle y desde adentro no se ven.
+- **Lámparas, planta y timbre de la barra:** son `lampara.png`, `maceta.png` y `timbre.png`, en `assets/sprites/pared/`, a tres píxeles por unidad. La lámpara trae el florón, el cable y la bombita, y cuelga de la viga. La guía es [barra-luces.png](assets/referencia/laminas/barra-luces.png) y la lámina original, [lamina-barra-luces.jpeg](assets/originales/lamina-barra-luces.jpeg).
 - **Texturas de pared:** el friso, el empapelado, los azulejos, las vigas y el zócalo son imágenes opacas que se repiten. Recortalas de junta a junta, para que el final de una copia continúe en la siguiente, y guardalas en `assets/sprites/pared/`. Se pintan con `MigaSprites.pave`, que recibe el rectángulo, el alto de una repetición y, si hace falta, el color del ambiente. La guía es [pared-fondos.png](assets/referencia/laminas/pared-fondos.png) y la lámina original, [lamina-pared-fondos.jpeg](assets/originales/lamina-pared-fondos.jpeg).
 - **Pisos y tapa de la barra:** se generan como piezas sueltas vistas desde arriba, sin perspectiva, y el juego las acomoda. Así las juntas coinciden siempre y no se nota la repetición. Se guardan en `assets/sprites/pisos/` y se dibujan con `MigaSprites.lay`, en `src/art/sprites.js`.
 
@@ -178,6 +179,32 @@ node tools/sprite.cjs assets/referencia/arbol-original.jpeg assets/sprites/escen
   - No les pongas flecos: se meterían en la casilla de al lado.
 
   Las guías son [alfombras-1.png](assets/referencia/laminas/alfombras-1.png) y [alfombras-2.png](assets/referencia/laminas/alfombras-2.png), y las láminas originales, [lamina-alfombras-1.jpeg](assets/originales/lamina-alfombras-1.jpeg) y [lamina-alfombras-2.jpeg](assets/originales/lamina-alfombras-2.jpeg).
+- **Íconos:** los ilustrados están en `assets/sprites/iconos/`, de 192 × 192, centrados y con el lado mayor de 184. Se listan en `pictures`, en `src/art/icons.js`, y se usan con `icon('nombre')` o `data-icon`. En el lienzo se dibujan con `MigaSprites.badge`, como la moneda y la estrella de Coco.
+
+  - Tienen que entenderse a 20 píxeles: una sola idea, pocas piezas y contorno parejo.
+  - Más, menos, cerrar, centrar y listo son signos y van por código.
+  - La huella y el borde de la moneda se aclararon después de recortarla, para que resalte en chico.
+
+  - Los minijuegos usan `star`, `miss` y `empty` para la estrella ganada, la perdida y la que falta jugar.
+
+  Las guías son [detalles.png](assets/referencia/laminas/detalles.png), [iconos-1.png](assets/referencia/laminas/iconos-1.png) y [iconos-2.png](assets/referencia/laminas/iconos-2.png), y las láminas originales, [lamina-detalles.jpeg](assets/originales/lamina-detalles.jpeg), [lamina-iconos-1.jpeg](assets/originales/lamina-iconos-1.jpeg) y [lamina-iconos-2.jpeg](assets/originales/lamina-iconos-2.jpeg).
+- **Globos de pedido:** `globo` y `globo-listo` están en `assets/sprites/iconos/`, de 400 × 400, con el centro del círculo en el centro del lienzo. Van vacíos: el plato y el anillo de cocción los dibuja `bubble`, en `src/art/art.js`.
+
+  - Las insignias `pedir` y `listo`, y la flecha `mejorar`, son de 192 × 192, como los íconos. También `insignia`, el disco que va detrás de la estrella de Coco.
+  - El borde marrón es de un pedido en curso, y el verde, de un plato listo.
+
+  La guía es [globos.png](assets/referencia/laminas/globos.png) y la lámina original, [lamina-globos.jpeg](assets/originales/lamina-globos.jpeg).
+- **Fuera del juego:** el ícono del celular, de 180 y 192, y la imagen para compartir, de 1200 × 630, están en `assets/app/` y se declaran en `index.html`. Salen de `assets/originales/coco.jpeg` y de una vista real del bistró. El ícono de la pestaña es la cara de Coco y va dentro de `index.html`.
+
+  - El ícono del celular lleva el fondo lleno y la cara dentro del círculo, porque cada teléfono lo recorta distinto.
+  - La imagen para compartir necesita una dirección completa. Hoy apunta al repositorio: si publicás el juego en otro lado, cambiala en `og:image`.
+- **Vereda y pasto:** las seis losas están en `assets/sprites/pisos/losas.png`, en tres columnas y dos filas, vistas desde arriba y recortadas por dentro del contorno. `pavement` las reparte y pinta la junta y el canto. Pedilas de tonos muy parecidos, para que la vereda no compita con el salón.
+
+  - Las matas, las flores, el trébol y las piedritas están en `assets/sprites/escenario/` y se listan en `tufts`, con su alto. No llevan contorno abajo, para fundirse con el pasto.
+  - Las plantas toman el verde de cada barrio. Las piedritas no cambian.
+  - El césped de base son manchas planas de dos tonos, que pinta `lawn`.
+
+  La guía es [vereda-pasto.png](assets/referencia/laminas/vereda-pasto.png) y la lámina original, [lamina-vereda-pasto.jpeg](assets/originales/lamina-vereda-pasto.jpeg).
 - **Entrada:** el cartel de ABIERTO y la maceta están en `assets/sprites/escenario/`, como `cartel.png` y `maceta-entrada.png`. La guía es [entrada.png](assets/referencia/laminas/entrada.png) y la lámina original, [lamina-entrada.jpeg](assets/originales/lamina-entrada.jpeg).
 - **Letras del letrero:** van por código, porque cada jugador elige el nombre de su local. `raised`, en `src/art/art.js`, les da el volumen y `paintNeon` prepara la versión encendida, que aparece de noche. El lugar y el tamaño del letrero están en `sign`. Si lo movés, revisá que no lo tape la cafetera más alta.
 - **Minijuegos:** guardá los dibujos en `assets/sprites/minijuegos/`, con el nombre del minijuego adelante, a dos píxeles por unidad y vistos desde arriba. La mesada mide 800 × 472 y es opaca. Se dibujan en `src/kitchen/minigames.js` con `picture`, o con `stretch` si se ensanchan, como la masa: las puntas conservan su forma y solo crece el centro. Lo que se anima, como las vetas del palo, la harina y la carita, va por código. Los ocho usan esta estética.
@@ -251,12 +278,14 @@ El juego usa **una imagen fija** por objeto. Antes de cambiar estas piezas hay q
 
 ## Orden de trabajo
 
-1. **Jardín y entrada:** árboles, arbustos, canteros, faroles, cartel de ABIERTO y maceta (listo). El pasto sigue dibujado por código.
+1. **Jardín y entrada:** árboles, arbustos, canteros, faroles, cartel de ABIERTO, maceta, vereda y pasto (listo).
 2. **Adornos:** los 30 quietos y los 21 con movimiento (listo).
 3. **Platos:** los ocho de la carta (listo). El vapor del café y de los ñoquis lo anima el juego, con `steam`, en `src/art/dishes.js`.
 4. **Muebles y cocina:** los seis muebles del salón y los doce equipos de la cocina (listo).
 5. **Paredes:** ventanas, letrero, pizarra, reloj, cuadro, estante, utensilios, lámparas, macetas, guirnaldas, empapelado, azulejos, friso, zócalos y vigas (listo).
-6. **Pisos:** madera, mosaico, huellas, cocina, felpudo, tapa de la barra y las doce alfombras (listo). Las baldosas de la vereda siguen dibujadas por código.
+6. **Pisos:** madera, mosaico, huellas, cocina, felpudo, tapa de la barra y las doce alfombras (listo).
 7. **Gatos,** por partes, para que se muevan. Coco, Tito, Olivia, Lola y los doce clientes (listo).
+8. **Minijuegos:** los ocho (listo).
+9. **Íconos:** los dieciocho ilustrados, la moneda, los globos de pedido, la flecha de mejoras, el ícono del celular y la imagen para compartir (listo).
 
 Terminá un grupo completo antes de pasar al siguiente, para que no convivan dos estilos en la misma zona.

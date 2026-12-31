@@ -53,7 +53,7 @@ button:active{transform:translateY(2px) scale(.96)}
 .zoom button+button{border-left:2px solid #efd5ad}
 nav{left:50%;transform:translateX(-50%);gap:13px;align-items:flex-end}
 nav button{width:101px;height:91px;position:relative;flex-direction:column;justify-content:flex-end;gap:0;padding-bottom:10px!important;font-size:19px;letter-spacing:.1px}
-nav .ico{width:56px;height:56px;transition:transform .2s}
+nav .ico{width:52px;height:52px;transition:transform .2s}
 nav button:hover .ico{transform:scale(1.07) rotate(-6deg)}
 nav .badge:after{content:'';width:14px;height:14px;border:2px solid #793723;background:#fc6541;box-shadow:inset 0 2px #ffb890,0 2px #5e35202e;border-radius:50%;position:absolute;right:-3px;top:-4px}
 #rush{right:max(var(--pad),env(safe-area-inset-right));flex-direction:column;align-items:center;min-width:130px;--fill:25%}
@@ -210,7 +210,7 @@ h3{font-size:18px;font-weight:600}
 .commit .buy{font-size:16px;min-width:80px;padding:8px 10px 11px}
 .metrics{top:var(--gap);left:var(--gap);padding:7px 14px 11px 8px;gap:12px}
 .routeToggle{border:2px solid #d4ac75;border-radius:15px;padding:4px 9px;font-size:13px}
-.routeToggle svg{display:block;margin:auto}
+.routeToggle svg{display:block;margin:auto;width:32px;height:32px}
 #stats{flex-direction:column;flex-wrap:wrap;align-items:start;justify-content:center;column-gap:16px;height:50px;width:236px;font-size:13px}
 #stats b{font:600 17px Fredoka}
 #stats span{color:#30876c}
@@ -225,7 +225,7 @@ h3{font-size:18px;font-weight:600}
   #design{--gap:9px;--panel:270px}
   .metrics{gap:6px;padding:3px 8px 7px 5px}
   #stats{font-size:11px;width:190px;column-gap:6px;height:41px}#stats b{font-size:14px}
-  .routeToggle{font-size:12px;padding:3px 6px}.routeToggle svg{width:23px}
+  .routeToggle{font-size:12px;padding:3px 6px}.routeToggle svg{width:26px;height:26px}
   #catalog{gap:5px;padding-inline:6px}#catalog b{font-size:12px}#catalog small{font-size:10px}
   #categories{padding:6px;gap:4px}#categories button{padding:4px 6px;font-size:12px}
   .benchHeading{padding:6px 10px}.benchHeading h2{font-size:17px}

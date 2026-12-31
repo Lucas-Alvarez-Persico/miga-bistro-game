@@ -333,6 +333,7 @@ function room(){
     MigaSprites.pave(c(),'zocalo',-W,-10,W,10,{color:s[1]});MigaSprites.pave(c(),'viga',-W,-196,W,15,{tall:15});
     rect(-137,-147,96,76,'#6b3f3322',null,0,11);rect(-143,-72,106,12,'#6b3f3330',null,0,4);
   });
+  T.seeThrough(-103,-82.5,124,137.7,[[33.7,16.7],[104.7,50],[104.7,107.3],[33.7,75.3]]);
   MigaSprites.hang(c(),'ventanita',-103,-82.5,124);
   plane(0,-depth,-1,()=>{
     rect(0,-196,630,196,'#ffedc9',ink,3);

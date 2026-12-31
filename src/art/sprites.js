@@ -184,7 +184,7 @@ const hasGear=names=>names.every(name=>bitmaps.get(gearPath(name))?.naturalWidth
 const gear=(c,name,x,y,color)=>furniture(c,gearPath(name),x,y,false,color);
 // Lo que cuelga de las paredes. Se dibuja de frente y la pared lo inclina.
 // El punto de apoyo es el centro del borde de abajo.
-const enamel={letrero:80,lampara:100,cuadro:92,friso:133,zocalo:110,empapelado:177};
+const enamel={letrero:80,lampara:87,cuadro:92,friso:133,zocalo:110,empapelado:177};
 const wallPath=name=>'assets/sprites/pared/'+name+'.png';
 function hang(c,name,x,y,w,color){
   const path=wallPath(name),img=bitmaps.get(path);
@@ -219,6 +219,12 @@ function prop(name){
   const img=bitmaps.get('assets/sprites/minijuegos/'+name+'.png');
   return img?.naturalWidth?img:null;
 }
+// Un ícono centrado en el punto. size es su lado.
+function badge(c,name,x,y,size){
+  const img=bitmaps.get('assets/sprites/iconos/'+name+'.png');
+  if(!img?.naturalWidth)return;
+  c.save();c.imageSmoothingQuality='high';c.drawImage(img,x-size/2,y-size/2,size,size);c.restore();
+}
 // Personajes por partes. Tres píxeles por unidad y la articulación a 5/6 del alto.
 const limbs=['cabeza','guino','cuerpo','cola','brazo','pata'],behind=['nuca','espalda'];
 const troupe={coco:[...limbs,'cuchara'],tito:[...limbs,...behind,'bandeja'],lola:[...limbs,...behind,'bandeja'],olivia:[...limbs,...behind]};
@@ -238,5 +244,5 @@ function puppet(name){
   draw.happy=troupe[name].includes('feliz');
   puppets.set(name,draw);return draw;
 }
-globalThis.MigaSprites={piece,scene,backrest,hang,pave,lay,part,prop,gear,hasGear,puppet,ready};
+globalThis.MigaSprites={piece,scene,backrest,hang,pave,lay,part,prop,badge,gear,hasGear,puppet,ready};
 })();
