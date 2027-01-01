@@ -39,7 +39,14 @@ function readPlan(raw){
   g.save=()=>false;
   return g;
 }
+// En el teléfono se abre el menú de compartir, que permite guardar o enviar el archivo.
 function download(blob,name){
+  const file=new File([blob],name,{type:blob.type});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
+    navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')save(blob,name)});
+  }else save(blob,name);
+}
+function save(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
@@ -138,6 +145,6 @@ function render(game){
     };
   });
 }
-globalThis.MigaVisits={publicPlan,readPlan,invite,visit,card,example,options,comparison,render};
+globalThis.MigaVisits={download,publicPlan,readPlan,invite,visit,card,example,options,comparison,render};
 })();
 

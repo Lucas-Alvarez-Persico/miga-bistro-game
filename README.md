@@ -26,6 +26,16 @@ Los guardados anteriores se convierten al abrirlos. Se mantienen la caja, los pl
 
 ![Miga al empezar una partida](Vista-previa.png)
 
+## Jugar en iPhone
+
+`npm run web` arma en `dist/web` la versión para el teléfono. El flujo [publicar.yml](.github/workflows/publicar.yml) corre las pruebas y la publica en GitHub Pages con cada push a `main`.
+
+1. Abrí el enlace en **Safari**.
+2. Tocá **Compartir → Agregar a inicio**.
+3. Abrí Miga Bistró desde el ícono, con internet la primera vez. Después funciona sin conexión.
+
+Las versiones nuevas se bajan solas y se aplican al cerrar y volver a abrir el juego. La partida se guarda en el teléfono: borrar el ícono la borra. Exportá una copia en **Ajustes** antes de hacerlo.
+
 ## Editar contenido con Excel
 
 1. Abrí [muebles.csv](data/muebles.csv), [platos.csv](data/platos.csv) o [clientes.csv](data/clientes.csv). Usá UTF-8 y punto y coma como separador.

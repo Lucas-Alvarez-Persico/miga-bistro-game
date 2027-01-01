@@ -67,7 +67,7 @@ function prepare(args) {
       '-a','-cf',path.join(stage,file),'--options','zip:hdrcharset=UTF-8','-C',base,...entries
     ]);
     pack(files[0],root,[
-      '.gitignore','Actualizar y jugar.cmd','Preparar entrega.cmd','Miga.code-workspace','package.json',
+      '.gitignore','.github','Actualizar y jugar.cmd','Preparar entrega.cmd','Miga.code-workspace','package.json',
       'README.md','DESIGN.md','build.cjs','index.html','src','assets','audio','data','desktop','fonts','generated',
       'tests','tools',...fs.existsSync('dist/Referencias')?['dist/Referencias']:[],
       'Vista-previa.png','Editor.png','Visitas.png'

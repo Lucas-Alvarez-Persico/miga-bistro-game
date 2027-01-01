@@ -577,10 +577,7 @@ function act(b){
       break;
     case 'export':{
       game.save();
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([JSON.stringify(game.s)],{type:'application/json'}));
-      a.download='Miga-'+new Date().toISOString().slice(0,10)+'.json';a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+      MigaVisits.download(new Blob([JSON.stringify(game.s)],{type:'application/json'}),'Miga-'+new Date().toISOString().slice(0,10)+'.json');
       break;
     }
     case 'import':pickBackup();break;

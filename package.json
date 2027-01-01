@@ -9,6 +9,7 @@
     "entrega:actual": "node tools/entrega.cjs --actual",
     "catalog": "node tools/catalog.cjs",
     "build": "node build.cjs",
+    "web": "node tools/web.cjs",
     "windows": "node tools/windows.cjs",
     "start": "node tools/windows.cjs --content && start \"\" \"dist\\Miga-Bistro\\Miga-Bistro.exe\"",
     "test": "node tools/catalog.cjs && node --test tests/*.test.cjs",
