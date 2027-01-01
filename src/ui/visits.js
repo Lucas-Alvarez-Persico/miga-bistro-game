@@ -104,28 +104,37 @@ function example(){
   for(const [k,u,v] of [['biblioteca',3,0],['piano',6,0],['jacaranda',9,0],['farol',9,3],['farol',9,5],['acuario',3,9],['cama',4,9],['fuente',6,9],['jacaranda',8,9],['neon',1,0],['gramofono',8,0],['flores',9,9],['sillon',5,0],['carrito',1,9]])add(k,u,v);
   friend=readPlan(JSON.stringify({type:tag,name:'Jacarandá',stars:1,theme:2,cloth:0,lamps:1,floor:2,tables:1,layout}));
 }
+const door=(name,label,action,cls='')=>'<button class="door '+cls+'" data-action="'+action+'">'+icon(name)+label+'</button>';
 function options(){
-  return '<div class="intro">'+icon('barrio')+'<div class="desc"><h3>Tu puerta al barrio</h3><p>Mostrá tu restaurante con una postal o pasale una invitación a un amigo.</p></div></div>'+
-    '<button class="claim" data-action="postcard">Descargar postal PNG</button>'+
-    '<button class="claim" data-action="invite">Guardar invitación .miga.json</button>'+
-    '<h2>Comparar dos locales</h2><p>Abrí la invitación que te pasaron para ver ambos salones y comparar sus recorridos con el mismo equipo. Tu partida se conserva.</p>'+
-    '<button class="claim" data-action="visit">Abrir invitación</button><button class="plain" data-action="example">Visitar Jacarandá · Local de ejemplo</button>'+
-    '<p style="margin:16px 0 0">Todo funciona sin conexión. El archivo incluye el nombre, las estrellas y el diseño, sin caja ni datos de tu partida.</p>';
+  return '<div class="photo"><canvas data-card role="img" aria-label="Postal de tu local"></canvas></div>'+
+    '<div class="doors">'+door('sofa','Descargar postal','postcard','main')+door('note','Guardar invitación','invite')+'</div>'+
+    '<h2>Visitar otro local</h2><div class="doors">'+door('book','Abrir invitación','visit')+door('barrio','Local de ejemplo','example')+'</div>'+
+    '<p class="credits">La invitación lleva el nombre, las estrellas y el diseño del local. Nada más.</p>';
 }
 function comparison(game){
   if(!friend)return options();
-  const section=(g,label)=>'<article><h3>'+label+'</h3><canvas></canvas><p><strong>'+fixed(L.metrics(g.plan,2.1,8.2,0,g.wait).plates)+' platos/min</strong> · Fama '+g.fame+' · '+fixed(g.plan.walk)+' pasos por cliente</p></article>';
-  return '<div class="comparison">'+section(game,'Tu local')+section(friend,'De visita')+'</div><p>Estimación con un chef y un mozo sin mejoras. Tocá una postal para ampliarla.</p><button class="claim" data-panel="friends">Volver a visitas</button>';
+  const both=[game,friend].map(g=>[L.metrics(g.plan,2.1,8.2,0,g.wait).plates,g.fame,g.plan.walk]);
+  // El mejor de cada dato va en verde. En los pasos gana el menor.
+  const section=(g,label,me)=>{
+    const best=(k,sign)=>sign*(both[me][k]-both[1-me][k])>.05;
+    const fact=(name,k,text,title,sign=1)=>'<div class="medal'+(best(k,sign)?' best':'')+'">'+icon(name)+'<b>'+text+'</b><small>'+title+'</small></div>';
+    return '<article><h3>'+label+'</h3><div class="photo"><canvas></canvas></div><div class="medals">'+
+      fact('chef',0,fixed(both[me][0]),'Platos/min')+fact('star',1,g.fame,'Fama')+fact('route',2,fixed(both[me][2]),'Pasos',-1)+'</div></article>';
+  };
+  return '<div class="comparison">'+section(game,'Tu local',0)+section(friend,'De visita',1)+'</div><p class="credits">Los dos con el mismo equipo. Tocá una postal para ampliarla.</p>'+
+    '<div class="deal"><button class="buy" data-panel="friends">Volver a visitas</button></div>';
 }
 function render(game){
+  const mine=document.querySelector('[data-card]');
+  if(mine){drawCard(mine,game);return}
   const cards=document.querySelectorAll('.comparison canvas');
   [game,friend].forEach((g,i)=>{
     if(!cards[i])return;
     drawCard(cards[i],g);
     cards[i].onclick=()=>{
-      const parent=cards[i].parentElement;
+      const parent=cards[i].closest('article');
       parent.classList.toggle('enlarged');
-      cards[1-i].parentElement.hidden=parent.classList.contains('enlarged');
+      cards[1-i].closest('article').hidden=parent.classList.contains('enlarged');
     };
   });
 }

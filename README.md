@@ -73,6 +73,8 @@ Detrás de la media pared izquierda está la **cocina a la vista**. Tocala, o en
 
 Cada mejora suma un 15 % de velocidad y un 8 % de valor a los platos de su sección. La cafetería agrega un 6 % a todas las propinas. Coco va de una sección a otra según el pedido y deja los platos listos sobre la barra. Los equipos trabajan a la vista cuando hay un pedido en curso y se conservan al ganar una estrella.
 
+Los cuatro menús muestran tarjetas con dibujos. Tocá una para ver su detalle arriba; la flecha verde marca lo que ya podés pagar.
+
 **Carta** permite elegir la especialidad y practicar cada receta. El especial habitual se pide el doble y paga un 25 % extra. Dos de cada tres días aparece un favorito. Si lo hacés especial, vale el doble, tiene cinco veces el peso de un plato común en el sorteo de pedidos y acelera el servicio un 12 %. Cada día dura cinco minutos de servicio.
 
 | Receta | Práctica | Beneficio al aprenderla |

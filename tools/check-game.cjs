@@ -32,9 +32,9 @@ async function check(browser,entry,full){
     await page.waitForSelector('#lvl .ico');
     await page.evaluate(()=>document.fonts.ready);
     assert.equal((await current()).stock.table,2);
-    await click('#demand');await click('.forecast .claim');
+    await click('#demand');await click('.showcase [data-action=feature]');
     assert.equal((await current()).featured,1);
-    await click('[data-action=practice][data-i="0"]');
+    await click('.tile[data-id="0"]');await click('[data-action=practice][data-i="0"]');
     await page.waitForSelector('.mg-board');
     await page.keyboard.press('Escape');
     await enter();
@@ -79,7 +79,7 @@ async function check(browser,entry,full){
       assert.equal(await page.locator('.comparison canvas').count(),2);
       await click('.exit');
       for(let i=0;i<8;i++){
-        await click('nav [data-panel=menu]');await click('[data-action=practice][data-i="'+i+'"]');
+        await click('nav [data-panel=menu]');await click('.tile[data-id="'+i+'"]');await click('[data-action=practice][data-i="'+i+'"]');
         await page.waitForSelector('.mg-board');await page.keyboard.press('Escape');
       }
       await page.setViewportSize({width:390,height:844});

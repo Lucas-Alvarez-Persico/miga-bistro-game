@@ -301,3 +301,13 @@ El juego usa **una imagen fija** por objeto. Antes de cambiar estas piezas hay q
 10. **Estaciones, clima y calle** (listo).
 
 Terminá un grupo completo antes de pasar al siguiente, para que no convivan dos estilos en la misma zona.
+
+## Menús
+
+Carta, Equipo, Salón, Barrio, Encargos, el perfil, Ajustes, Cómo jugar, Visitas, Nuevo local y los avisos comparten un estilo. Entran en la pantalla sin desplazarse y se entienden por el dibujo.
+
+- **Vitrina (`showcase`):** arriba va lo elegido, con dibujo grande, nombre, una línea como mucho, datos en números y un solo botón verde.
+- **Tarjetas (`tile`):** dibujo, nombre y estado. El detalle aparece al tocar.
+- **Flecha verde:** la mejora se puede pagar. El candado lleva el nivel que falta.
+- **Acciones que borran:** muestran con dibujos qué se pierde. El botón verde es el que conserva la partida.
+- **Reglas del juego:** van en Cómo jugar, no en el menú. Cada tema es una entrada de `lessons`, con dos frases como mucho.
