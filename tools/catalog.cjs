@@ -214,7 +214,7 @@ function buildCatalog(root = project) {
     tip: row.number('propina', 1, 5, true)
   })), neighbors, 'clientes');
   if (!guests.some(g => g.level === 1)) throw Error('data/clientes.csv · debe existir algún cliente de nivel 1.');
-  for (const name of ['escenario', 'cocina', 'gatos', 'pared', 'pisos', 'adornos/partes', 'minijuegos', 'iconos']) loadFolder(root, 'assets/sprites/' + name, images);
+  for (const name of ['escenario', 'cocina', 'gatos', 'pared', 'pisos', 'adornos/partes', 'minijuegos', 'iconos', 'calle']) loadFolder(root, 'assets/sprites/' + name, images);
   return {items, dishes, guests, images};
 }
 

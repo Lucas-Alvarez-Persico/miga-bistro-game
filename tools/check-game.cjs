@@ -69,7 +69,7 @@ async function check(browser,entry,full){
       await (await picking).setFiles({name:'copia.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(upgrade))});
       await click('[data-action=restore]');
       for(let i=0;i<3;i++){
-        await click('nav [data-panel=room]');await click('[data-k=plots]');
+        await click('nav [data-panel=room]');await click('[data-action=lots]');await click('.lot');await click('#lotbar [data-action=buy]');
         assert.equal((await current()).plots,i+1);
       }
       await enter();await click('[data-group=Ambiente]');

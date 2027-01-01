@@ -50,7 +50,7 @@ test('El local inicial tiene dos mesas listas y todos sus objetos forman parte d
   assert.equal(s.stock.table, 2);
   assert.equal(s.stock.chair, 2);
   assert.equal(s.plots, 0);
-  assert.ok(I.canPlace(s, s.stock, s.plots));
+  assert.ok(I.canPlace(s, s.stock, s.land));
   assert.equal(L.plan(s.layout).live.length, 2);
 });
 
@@ -70,44 +70,63 @@ test('Los planos antiguos de cuatro a diez mesas conservan sus accesos y lugares
   }
 });
 
-test('Cada ampliación habilita 16 casillas con rutas reales y persiste sin regalar mobiliario', () => {
-  const game = new Game({ ...fresh(), cash: 1_000_000 });
-  const initialStock = structuredClone(game.s.stock);
+test('Los terrenos se compran en cualquier orden, agrandan el local y conservan muebles, rutas y partida', () => {
   const [, costs, required] = upgrades.plots;
-  const cells = new Set();
-  for (const [i, [u, v]] of L.extensions.entries()) {
-    const layout = [table(u + 2, v + 1), make('chair', u + 2, v + 2, 2)];
-    const before = game.s.cash;
-    game.s.xp = levels[required[i] - 2];
-    assert.equal(game.buy('plots'), false);
-    assert.equal(game.remodel(draft(game, layout)), false);
-    assert.equal(game.s.cash, before);
-    game.s.xp = levels[required[i] - 1];
-    assert.ok(game.buy('plots'));
-    assert.equal(game.s.cash, before - costs[i]);
-    assert.equal(game.s.plots, i + 1);
-    for (let a = u; a < u + 4; a++) for (let b = v; b < v + 4; b++) {
-      const q = { u: a, v: b };
-      assert.equal(L.inside(q, i), false);
-      assert.ok(L.inside(q, i + 1));
-      cells.add(L.key(q));
+  const added = { s: [0, 4], n: [4, 0], o: [0, 4] };
+  for (const order of ['sno', 'son', 'nso', 'nos', 'osn', 'ons']) {
+    const game = new Game({ ...fresh(), cash: 1_000_000 });
+    const stock = structuredClone(game.s.stock);
+    for (const [i, side] of [...order].entries()) {
+      const before = structuredClone(game.s), { U, V } = L.size(before.land);
+      const walk = game.plan.walk, distance = game.plan.distance;
+      game.s.xp = levels[required[i] - 2];
+      assert.equal(game.buy('plots', side), false);
+      assert.equal(game.s.cash, before.cash);
+      game.s.xp = levels[required[i] - 1];
+      assert.ok(game.buy('plots', side));
+      assert.equal(game.buy('plots', side), false);
+      assert.equal(game.s.cash, before.cash - costs[i]);
+      assert.equal(game.s.plots, i + 1);
+      assert.equal(game.s.land, order.slice(0, i + 1));
+      const now = L.size(game.s.land);
+      assert.deepEqual(now, { U: U + added[side][0], V: V + added[side][1] });
+      assert.ok(L.inside({ u: now.U - 1, v: now.V - 1 }, game.s.land));
+      assert.equal(L.inside({ u: now.U, v: 0 }, game.s.land), false);
+      assert.equal(L.inside({ u: 0, v: now.V }, game.s.land), false);
+      // Las mesas siguen igual de cerca de la entrada y de la barra.
+      assert.equal(game.s.layout.length, before.layout.length);
+      assert.equal(game.plan.walk, walk);
+      assert.equal(game.plan.distance, distance);
+      const restored = new Game();
+      assert.equal(restored.s.land, game.s.land);
+      assert.deepEqual(restored.s.layout, game.s.layout);
+      assert.deepEqual(restored.s.stock, stock);
+      until(restored, () => restored.s.served > 0);
     }
-    assert.ok(game.remodel(draft(game, layout)));
-    const seat = game.plan.live[0];
-    assert.deepEqual(seat.path[0], center(game.plan.pickup));
-    assert.deepEqual(seat.guestPath.at(-1), center(seat.chair));
-    for (const [x, y] of [...seat.path, ...seat.guestPath.slice(1)]) {
-      assert.ok(L.inside({ u: Math.floor(x), v: Math.floor(y) }, game.s.plots));
+    assert.equal(game.cost('plots'), null);
+    // La casilla del fondo sirve para una mesa con su silla.
+    const { U, V } = L.size(game.s.land);
+    assert.ok(game.remodel(draft(game, [table(U - 1, V - 2), make('chair', U - 1, V - 1, 2)])));
+    for (const patch of [{ plots: 4 }, { plots: 2 }, { land: 'sn' }, { land: 'snn' }, { land: 'snx' }, { land: 3 }]) {
+      assert.equal(parseSave(JSON.stringify({ ...game.s, ...patch })), null);
     }
-    const restored = new Game();
-    assert.equal(restored.s.plots, i + 1);
-    assert.deepEqual(restored.s.layout, layout);
-    assert.deepEqual(restored.s.stock, initialStock);
-    until(restored, () => restored.s.served > 0);
   }
-  assert.equal(cells.size, 48);
-  assert.equal(game.buy('plots'), false);
-  assert.equal(parseSave(JSON.stringify({ ...game.s, plots: 4 })), null);
+});
+
+test('Las partidas con patios de 4 × 4 pasan a terrenos sin perder ningún mueble', () => {
+  const corners = [[2, 10], [9, 13], [13, 9]];
+  for (let plots = 0; plots <= 3; plots++) {
+    const s = fresh(), old = { ...s, version: 5, plots, layout: [...s.layout, ...corners.slice(0, plots).map(([u, v]) => make('cactus', u, v))] };
+    delete old.land;
+    old.stock = { ...I.placed(old) };
+    const next = parseSave(JSON.stringify(old));
+    assert.ok(next, 'con ' + plots + ' patios');
+    assert.equal(next.version, 6);
+    assert.equal(next.land, 'sno'.slice(0, plots));
+    assert.equal(next.layout.length, old.layout.length);
+    assert.equal(L.plan(next.layout, next.land).live.length, 2);
+    assert.deepEqual(next.stock, old.stock);
+  }
 });
 
 test('El mozo retira contra la cocina y usa el lugar libre más cercano que llega a las mesas', () => {
@@ -135,7 +154,7 @@ test('Las partidas con isla la guardan en el inventario y conservan mesas, caja 
   const old = raw(island());
   localStorage.setItem(slot, old);
   const game = new Game();
-  assert.equal(game.s.version, 5);
+  assert.equal(game.s.version, 6);
   assert.equal(game.s.cash, 777);
   assert.deepEqual(game.s.layout, L.initial());
   assert.equal(game.s.stock.hob, undefined);
@@ -396,7 +415,7 @@ test('Las partidas anteriores al editor reciben un plano utilizable y conservan 
   assert.equal(game.s.stock.table, 6);
   assert.equal(game.s.stock.floor1, 1);
   assert.equal(game.s.stock.lamps2, 1);
-  assert.ok(I.canPlace(game.s, game.s.stock, game.s.plots));
+  assert.ok(I.canPlace(game.s, game.s.stock, game.s.land));
   assert.equal(game.seats.length, 6);
   assert.deepEqual(game.seats.map(a => a.tip), old.pendingTips);
   assert.ok(game.save());

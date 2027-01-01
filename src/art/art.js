@@ -48,7 +48,7 @@ function pot(x,y,size=1){
 }
 // Cada barrio tiene sus propios tonos de árboles y arbustos, que cambian con la mudanza.
 // Los sprites usan los colores del primero. Cada tono lleva el matiz y su margen
-// en el dibujo, el matiz nuevo, cuánto varía y la saturación.
+// en el dibujo, el matiz nuevo, cuánto varía, la saturación y, si hace falta, cuánto se aclara.
 const autumn=[100,45,48,.25,1.25],teal=[100,45,140,.7,.9];
 const foliage={
   green:[null,null,autumn,teal],
@@ -57,54 +57,108 @@ const foliage={
 // Cambia las flores coral de una jardinera de por medio.
 const lilac=[4,9,275,.5,.75];
 const hues=kind=>foliage[kind][game.s.stars%4];
+// Cada estación cambia el follaje por encima de los tonos del barrio. En otoño, cada planta elige
+// entre dorado, naranja y rojizo; en verano, los árboles rosados ya perdieron la flor.
+const fall=[[100,45,43,.2,2,.13],[100,45,27,.2,2,.12],[100,45,11,.2,1.6,.08]];
+let climate=MigaClimate.read(0);
+const winter=()=>climate.season===3?1:0;
+function leaves(kind,evergreen){
+  if(climate.season===2&&!evergreen)return kind==='bloom'?[350,24,40,.4,1.5,-.1]:fall[(seed>>>9)%3];
+  if(kind==='bloom'&&climate.season===1)return [350,24,96,.4,1.15,-.17];
+  if(kind==='bloom'&&climate.season===3)return [350,24,205,.4,.35];
+  return hues(kind);
+}
 function bush(x,y,r,h,blossom=false,flip=false){
   shadow(x+6,y,r*1.2,h*.4,.23);
-  at(x,y,()=>MigaSprites.scene(c,blossom?'arbusto-flores':'arbusto',r*1.3,flip,hues('green')));
+  at(x,y,()=>MigaSprites.scene(c,blossom?'arbusto-flores':'arbusto',r*1.3,flip,leaves('green'),winter()));
 }
 const trees={round:['arbol',282,74],bloom:['arbol-rosado',284,80],fruit:['naranjo',274,70],poplar:['cipres',286,48]};
 function tree(x,y,r,kind='round'){
   const [name,height,wide]=trees[kind],flip=random()<.5;
   at(x,y,()=>{
     shadow(12,2,wide,wide*.34,.3);
-    MigaSprites.scene(c,name,height,flip,hues(kind==='bloom'?'bloom':'green'));
-    if(kind==='bloom')for(let i=0;i<12;i++)e(random()*150-70,random()*30-10,4,2.3,'#ffd3cb',null,0,random()*2);
+    MigaSprites.scene(c,name,height,flip,leaves(kind==='bloom'?'bloom':'green',kind==='poplar'),winter());
+    if(kind==='bloom'&&climate.season===0)for(let i=0;i<12;i++)e(random()*150-70,random()*30-10,4,2.3,'#ffd3cb',null,0,random()*2);
   },r/100);
 }
 // Lo que crece al ras: archivo, alto y ancho de la sombra.
 const tufts=[['pasto-1',24,20],['pasto-1',21,18],['pasto-2',19,13],['pasto-2',17,12],['pasto-3',25,18],['pasto-flores',33,17],['trebol',16,14],['piedras',15,15]];
-// Al ampliar el salón, el farol de la derecha se corre hasta la nueva esquina.
-const streetLamps=()=>[[-610,521],game.s.plots?[735,700]:[610,521]];
-function lamp(x,y){at(x,y,()=>{shadow(4,1,34,12);MigaSprites.scene(c,'farol',200)})}
-// Indica si un punto del suelo pertenece al local, a una ampliación o a los paseos.
+// Medidas del local según los terrenos comprados. U va de las ventanas a la calle y V, de la cocina al frente.
+// du y dv dicen cuánto se corrió la esquina del fondo. El jardín no se mueve: avanza el local.
+let U=10,V=10,du=0,dv=0;
+const mid=()=>du/2;
+function measure(){
+  ({U,V}=L.size(game.s.land));du=U-10;dv=game.s.land.includes('o')?4:0;
+}
+// El local está a ras del suelo: solo asoma un umbral de 5 unidades, y la vereda empieza justo en su borde.
+const road=.2,roadWide=2.52;
+// Los faroles van del otro lado de la calle.
+const streetLamps=()=>[P(U+road+3.2,3.1),P(U+road+3.2,Math.max(10.6,V-1.2))];
+// Parcelas que todavía se pueden comprar, apoyadas en el suelo. Mientras se elige una, las paredes
+// bajan a un murete para que se vean las de atrás. Su borde interior queda donde el murete deja de taparlas.
+function lots(){
+  const q=(u,v)=>P(u,v,-5),all={
+    s:[q(U+.14,V+.14),q(U+.14,V+4),q(-.18,V+4),q(-.18,V+.14)],
+    n:[q(-.46,-3.46),q(-.46,V+.14),q(-4,V+.14),q(-4,-3.46)],
+    o:[q(U+.14,-3.46),q(-.46,-3.46),q(-.46,-7),q(U+.14,-7)]
+  };
+  return L.sides.filter(side=>!game.s.land.includes(side)).map(side=>({side,points:all[side]}));
+}
+// Terrenos sin comprar que quedan despejados, solo con pasto: el de adelante siempre y los de atrás al elegir.
+function clearings(){
+  const all={s:[0,V,U+road,V+4],n:[-4,-3.2,0,V],o:[-.2,-7,U,-3]};
+  return Object.keys(all).filter(side=>!game.s.land.includes(side)&&(side==='s'||view.lots)).map(side=>all[side]);
+}
+// Centro de cada parcela, donde la interfaz apoya su cartel flotante.
+function lotSpots(g){
+  game=g;measure();
+  return lots().map(({side,points})=>({side,x:points.reduce((n,p)=>n+p[0],0)/4,y:points.reduce((n,p)=>n+p[1],0)/4}));
+}
+function parcels(){
+  for(const {side,points} of lots()){
+    const over=view.lots===side,beat=.5+.5*Math.sin(time*3);
+    poly(points,'rgba(122,214,98,'+(over?.62:.36+beat*.08)+')',null);
+    // La cuadrícula muestra las casillas que suma.
+    const [p,q,r,t]=points,mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+    const [nx,ny]=side==='s'?[4,U]:side==='n'?[V+3,4]:[U,4];
+    for(let i=1;i<nx;i++)ln(...mix(p,q,i/nx),...mix(t,r,i/nx),'#f4ffd866',1.6);
+    for(let i=1;i<ny;i++)ln(...mix(p,t,i/ny),...mix(q,r,i/ny),'#f4ffd866',1.6);
+    c.lineJoin='round';const thin=Math.min(2,Math.max(1,.5/view.k));poly(points,null,'#2f7a3a',9*thin);poly(points,null,'#a6ee7f',4.5*thin);
+  }
+}
+function lamp(x,y){at(x,y,()=>{shadow(4,1,34,12);MigaSprites.scene(c,'farol',200,false,null,winter()*2)})}
+// Indica si un punto del suelo pertenece al local, a la calle o al terreno de adelante, que es solo pasto.
 // Con margen negativo, las copas pueden asomarse al borde del paseo.
 function reserved(x,y,margin){
   const u=y/60-x/126,v=y/60+x/126;
   const within=(a,b,A,B,m)=>u>a-m&&u<A+m&&v>b-m&&v<B+m;
-  if(within(-.2,-3.5,10.3,10.3,.25))return true;
-  if(L.extensions.slice(0,game.s.plots).some(([a,b])=>within(a,b,a+4,b+4,.3)))return true;
-  if(within(10.32,-99,12.84,99,margin)||within(-99,10.32,10.32,12.84,margin))return true;
-  // Los faroles quedan a la vista.
+  if(within(-.2,-3.5,U+.3,V+.3,.25)||within(U+road,-99,U+road+roadWide,99,margin))return true;
+  if(clearings().some(r=>within(...r,margin)))return true;
+  // Los faroles y lo que hay en la calle quedan a la vista.
+  if(street.taken(x,y))return true;
   return streetLamps().some(([X,Y])=>Math.abs(x-X)<44&&y>Y-206&&y<Y+14);
 }
 // Un bosque cubre todo el pasto. Cada planta sale de su celda, así no cambia de lugar
 // cuando el lienzo crece al mover la cámara.
 function forest(W,H){
   const plants=[],stepX=150,stepY=74,after=seed;
+  // Cada planta se queda en su lugar del mundo aunque se corra la esquina del local.
+  const [sx,sy]=P(du,dv);
   const kinds=['round','round','poplar','round','bloom','fruit','round','poplar','bloom','round'];
   const plant=(y,fn)=>plants.push([y,seed,fn]);
   const clear=(x,y,w,h,low)=>{
     if(reserved(x,y,.22)||reserved(x-w*.4,y,.05)||reserved(x+w*.4,y,.05))return false;
     for(const t of [low,(low+1)/2,.94])for(const q of [-1,-.5,0,.5,1]){
-      if(reserved(x+q*w*(t>.9?.5:1),y-h*t,-.9))return false;
+      if(reserved(x+q*w*(t>.9?.5:1),y-h*t,-.4))return false;
     }
     return true;
   };
   // Detrás del local las copas pueden pasar por encima: las paredes se pintan después.
-  const behind=(x,y)=>{const u=y/60-x/126,v=y/60+x/126;return u<10.1&&v<10.1};
-  for(let j=Math.floor(-H/stepY);j*stepY<H+1040;j++){
-    for(let i=Math.floor(-W/stepX)-1;i<=W/stepX+1;i++){
+  const behind=(x,y)=>{const u=y/60-x/126,v=y/60+x/126;return !view.lots&&u<U+.1&&v<V+.1};
+  for(let j=Math.floor((-H-sy)/stepY);j*stepY+sy<H+1040;j++){
+    for(let i=Math.floor((-W-sx)/stepX)-1;i<=(W-sx)/stepX+1;i++){
       seed=(Math.imul(i+500,374761393)^Math.imul(j+500,668265263))>>>0;random();random();
-      const x=(i+(j&1)*.5+(random()-.5)*.5)*stepX,y=(j+(random()-.5)*.6)*stepY;
+      const x=(i+(j&1)*.5+(random()-.5)*.5)*stepX+sx,y=(j+(random()-.5)*.6)*stepY+sy;
       const kind=pick(kinds),full=98+random()*26,size=trees[kind];
       let r=full;
       if(behind(x,y)){if(reserved(x,y,.3))continue}
@@ -113,10 +167,10 @@ function forest(W,H){
     }
   }
   // Los arbustos tapan el pasto que queda entre los árboles y los paseos.
-  for(let j=Math.floor(-H/38);j*38<H+760;j++){
-    for(let i=Math.floor(-W/84)-1;i<=W/84+1;i++){
+  for(let j=Math.floor((-H-sy)/38);j*38+sy<H+760;j++){
+    for(let i=Math.floor((-W-sx)/84)-1;i<=(W-sx)/84+1;i++){
       seed=(Math.imul(i+900,668265263)^Math.imul(j+900,374761393))>>>0;random();random();
-      const x=(i+(j&1)*.5+(random()-.5)*.4)*84,y=(j+(random()-.5)*.5)*38;
+      const x=(i+(j&1)*.5+(random()-.5)*.4)*84+sx,y=(j+(random()-.5)*.5)*38+sy;
       const r=44+random()*16,blossom=random()<.4,flip=random()<.5;
       if(reserved(x,y,2)&&clear(x,y,r,r*1.2,.3))plant(y,()=>bush(x,y,r,r*.8,blossom,flip));
     }
@@ -124,20 +178,22 @@ function forest(W,H){
   // Matas, flores, tréboles y piedritas, sueltas en el pasto y en hilera al borde de la vereda.
   const sprout=(x,y)=>{
     const [name,h,wide]=pick(tufts),flip=random()<.5;
-    plant(y,()=>at(x,y,()=>{shadow(2,-1,wide,wide*.3,.2);MigaSprites.scene(c,name,h,flip,name==='piedras'?null:hues('green'))}));
+    plant(y,()=>at(x,y,()=>{shadow(2,-1,wide,wide*.3,.2);MigaSprites.scene(c,name,h,flip,name==='piedras'?null:hues('green'),winter())}));
   };
-  for(let i=-34;i<60;i++)for(const side of [10.32,12.84])for(let turn=0;turn<2;turn++){
-    seed=Math.imul(i*4+turn*2+(side>11)+900,668265263)>>>0;random();random();
-    const along=i*.62+random()*.4,off=side+(side>11?.1+random()*.3:-.1-random()*.3);
-    const [x,y]=turn?P(along,off):P(off,along);
-    // Ni sobre la otra vereda ni adentro del local.
+  for(let i=-44;i<70;i++)for(const far of [0,1]){
+    seed=Math.imul(i*4+far+900,668265263)>>>0;random();random();
+    const along=i*.62+random()*.4+dv,off=U+road+(far?roadWide+.1+random()*.3:-.1-random()*.3);
+    const [x,y]=P(off,along);
+    // Nunca adentro del local.
     if(random()<.72&&!reserved(x,y,.04))sprout(x,y);
   }
-  for(let j=Math.floor(-H/36);j*36<H+760;j++){
-    for(let i=Math.floor(-W/66)-1;i<=W/66+1;i++){
+  for(let j=Math.floor((-H-sy)/36);j*36+sy<H+760;j++){
+    for(let i=Math.floor((-W-sx)/66)-1;i<=(W-sx)/66+1;i++){
       seed=(Math.imul(i+700,374761393)^Math.imul(j+300,1274126177))>>>0;random();random();
-      const x=(i+(j&1)*.5+(random()-.5)*.8)*66,y=(j+(random()-.5)*.8)*36;
-      if(!reserved(x,y,.5)&&random()<.45)sprout(x,y);
+      const x=(i+(j&1)*.5+(random()-.5)*.8)*66+sx,y=(j+(random()-.5)*.8)*36+sy;
+      // En los terrenos despejados también crecen matas sueltas.
+      const u=y/60-x/126,v=y/60+x/126,lawn=clearings().some(([a,b,A,B])=>u>a+.3&&u<A-.3&&v>b+.7&&v<B-.1);
+      if((!reserved(x,y,.5)||lawn)&&random()<.45)sprout(x,y);
     }
   }
   plants.sort((a,b)=>a[0]-b[0]).forEach(([,own,fn])=>{seed=own;fn()});
@@ -145,8 +201,9 @@ function forest(W,H){
 }
 // Césped de base: manchas planas de dos tonos y briznas sueltas. Las matas las suma el bosque.
 const lawns=[['#a9cd74','#b7d884','#9bc168'],['#a2ca78','#b1d688','#93bd6b'],['#cdd17c','#dadd90','#bfc26d'],['#9dce8a','#aed99b','#8dc07b']];
+const grass=()=>climate.season===2?['#cfc274','#dacf87','#b9ab5f']:climate.season===3?['#e9f1f7','#f7fbfe','#d3e0eb']:lawns[game.s.stars%4];
 function lawn(W,H){
-  const [base,high,low]=lawns[game.s.stars%4];
+  const [base,high,low]=grass();
   rect(-W,-H,2*W,H*2+720,base);
   for(let i=0;i<W*H/2600;i++){
     const x=(random()*2-1)*W,y=random()*(H*2+700)-H,r=34+random()*58,f=i%2?high:low;
@@ -163,29 +220,35 @@ function slab(x,y,w,h){
   MigaSprites.lay(c,'losas',x+.025,y+.025,w-.05,h-.05,{part:[Math.floor(random()*3),Math.floor(random()*2)],cols:3,rows:2});
 }
 function pavement(){
-  const long=[-30,75],wide=2.52;
+  const long=[-30,75],wide=roadWide;
   // El canto se ve del lado de adelante.
   for(const [z,f] of [[-6,'#a87748'],[0,'#c99c66']]){
-    tile(10.32,long[0],wide,long[1],z,f,'#80543a',2.4);tile(long[0],10.32,long[1],wide,z,f,'#80543a',2.4);
+    tile(U+road,long[0],wide,long[1],z,f,'#80543a',2.4);
   }
-  tile(10.32,10.32,wide,wide,0,'#c99c66');
-  for(let i=-25;i<38;i++)for(let j=0;j<3;j++){
-    const at=(i+(j%2)*.5)*1.2;
-    onFloor(0,()=>slab(at,10.32+j*.84,1.2,.84));
-    // La otra vereda se corta en la esquina.
-    if(at<10.32-1.2||at>12.84)onFloor(0,()=>{c.transform(0,1,1,0,0,0);slab(at,10.32+j*.84,1.2,.84)});
-    else if(at<10.32)onFloor(0,()=>{c.transform(0,1,1,0,0,0);slab(at,10.32+j*.84,10.32-at,.84)});
-  }
+  for(let i=-25;i<38;i++)for(let j=0;j<3;j++)onFloor(0,()=>slab((i+(j%2)*.5)*1.2,U+road+j*.84,1.2,.84));
 }
 function garden(W,H){
   lawn(W,H);pavement();
   forest(W,H);
   // Pétalos en el camino.
-  for(let j=0;j<230;j++){
-    const a=10.7+random()*2.2,b=-1+random()*13;
-    const [x,y]=j%2?P(a,b):P(b,a);
-    e(x,y,2+random()*3,1.6,pick(['#fff4b5','#fcb395','#dfa970','#ffead1']),null,0,random()*2);
+  if(climate.season===3)return drifts();
+  const dry=climate.season===2,tones=dry?['#e08a35','#c9562f','#efb844','#a8632f']:['#fff4b5','#fcb395','#dfa970','#ffead1'];
+  for(let j=0;j<(dry?300:climate.season===1?70:230);j++){
+    const a=U+road+.2+random()*2.1,b=-3+random()*(V+8);
+    const [x,y]=P(a,b),tone=pick(tones);
+    if(dry)at(x,y,()=>{c.fillStyle=tone;c.fill(petal);c.fillStyle='#6b2f1c33';c.fill(fold)},.8+random()*.5,.5+random()*.3,random()*6);
+    else e(x,y,2+random()*3,1.6,tone,null,0,random()*2);
   }
+}
+// Nieve amontonada contra los dos bordes de la vereda, con el medio despejado.
+function drifts(){
+  for(const [z,f,grow] of [[0,'#c6d8e6',1],[3,'#f6fafd',.94]])for(let i=-60;i<80;i++)for(const side of [.42,2.82]){
+    seed=Math.imul(i*4+(side>1)+77,668265263)>>>0;random();random();
+    const along=i*.42+random()*.2,off=U+road-.32+side+(random()-.5)*.24,r=(17+random()*15)*grow;
+    const [x,y]=P(off,along,z);
+    e(x,y,r,r*.42,f);
+  }
+  for(let i=0;i<26;i++){const a=U+road+.5+random()*1.5,b=-8+random()*(V+16),[x,y]=P(a,b);e(x,y,12+random()*16,4+random()*4,'#f3f8fcbb')}
 }
 // Plano del piso, visto desde arriba. x sigue a v, y sigue a u y una casilla mide 1.
 function onFloor(z,fn){c.save();c.transform(63,30,-63,30,0,-z);fn();c.restore()}
@@ -206,31 +269,48 @@ function ceramic(name,u,v,size,odd,mirrored=true){
   onFloor(0,()=>MigaSprites.lay(c,name,v,u,size,size,{part,cols:4,mirror}));
 }
 function floor(){
-  shadow(0,571,291,96,.3);
-  for(let i=0;i<4;i++) tile(-.1,-.1,10.2+i*.12,10.2+i*.12,-38-i*2,'#61352010');
-  box(-.12,-.12,10.24,10.24,-32,31,'#e6a561','#a4603e','#84422f',ink,3);
-  box(-.14,-.14,10.28,10.28,-12,12,'#cf8548','#edac62','#d08a4e',ink,2.5);
+  box(-.14,-.14,U+.28,V+.28,-5,5,'#cf8548','#edac62','#d08a4e',ink,2.5);
   const wood=!game.s.floor;
-  if(wood)for(let i=0;i<20;i++)planks(i*.5,0,10,1+(i%3)*.89);
-  const patios=L.extensions.slice(0,game.s.plots);
-  for(const [u,v] of patios){
-    box(u,v,4,4,-32,30,'#e6a561','#a4603e','#84422f',ink,3);
-    box(u,v,4,4,-12,12,'#cf8548','#edac62','#d08a4e',ink,2.5);
-    if(wood)for(let i=0;i<8;i++)planks(u+i*.5,v,4,1+(i%3)*.89);
-  }
+  if(wood)for(let i=0;i<U*2;i++)planks(i*.5,0,V,1+(i%3)*.89);
   if(game.s.floor){
     const name=game.s.floor===1?'mosaico':'huellas';
-    for(let i=0;i<14;i++)for(let j=0;j<14;j++)if(L.inside({u:i,v:j},game.s.plots))ceramic(name,i,j,1,(i+j)%2,name==='mosaico');
+    for(let i=0;i<U;i++)for(let j=0;j<V;j++)ceramic(name,i,j,1,(i+j)%2,name==='mosaico');
   }
-  tile(0,0,10,.62,0,'#95412938');tile(0,0,.48,10,0,'#9541292d');
-  // Luz del ventanal.
-  for(let j of [2.4,6.9])for(let i=0;i<3;i++)tile(0,j+i*.69,4.75,.62,.01,'#fff9af4c');
-  onFloor(1,()=>MigaSprites.lay(c,'felpudo',3.6,9.3,1.8,1.24,{color:style[0]}));
+  tile(0,0,U,.62,0,'#95412938');tile(0,0,.48,V,0,'#9541292d');
+  onFloor(1,()=>MigaSprites.lay(c,'felpudo',3.6,U-.7,1.8,1.24,{color:style[0]}));
+}
+
+// Paños de vidrio de ventana.png: de qué a qué distancia del centro de la ventana y entre qué alturas de la
+// pared va cada uno. El sol los proyecta en el piso, así que la luz tiene el ancho del vidrio y las sombras
+// de los travesaños. Si cambia la imagen, hay que volver a medirlos.
+const panes={across:[[-69,-21.7],[-16.3,30.3],[35.7,69.3]],up:[[56,129],[135,151]]},sun=.0155;
+const darkness=()=>{const h=(game.s.clock%300)/300;return Math.max(0,Math.min(1,(h-.64)*13,(1-h)*13))};
+function sunlight(){
+  // De noche no entra sol y con lluvia queda apenas un resplandor.
+  const force=view.design?1:(1-darkness())*(1-.7*climate.strength);
+  if(force<.02||view.lots)return;
+  const from=panes.up[0][0]*sun,to=panes.up[1][1]*sun;
+  c.save();c.globalAlpha*=force;
+  onFloor(0,()=>{
+    const g=c.createLinearGradient(0,from,0,to);g.addColorStop(0,'#fff7bce0');g.addColorStop(1,'#fff7bc96');c.fillStyle=g;
+    for(const x of windowSpots())for(const [a,b] of panes.across)for(const [low,high] of panes.up){
+      // Un borde tenue alrededor suaviza el contorno.
+      for(const soft of [.03,0]){
+        c.globalAlpha=force*(soft?.35:.75);
+        c.fillRect((x+a)/63-soft,low*sun-soft,(b-a)/63+soft*2,(high-low)*sun+soft*2);
+      }
+    }
+  });
+  c.restore();
 }
 
 // Lo que se ve por las ventanas es el jardín de verdad: se guarda antes de levantar las paredes.
-const outside=document.createElement('canvas'),outsideBox=[-230,-300,860,480];
+const outside=document.createElement('canvas');
+let outsideBox=[-230,-300,860,480];
+// Las ventanas del salón, por su distancia a la esquina. Una pared más larga lleva más.
+const windowSpots=()=>[192,494,746,998].slice(0,V>17?4:V>13?3:2);
 function keepOutside(W,H,R){
+  outsideBox=[-230,-300,230+V*63,180+V*30];
   const [x,y,w,h]=outsideBox;
   outside.width=Math.ceil(w*R);outside.height=Math.ceil(h*R);
   outside.getContext('2d').drawImage(flat,(x+W)*R,(y+H)*R,w*R,h*R,0,0,w*R,h*R);
@@ -251,7 +331,7 @@ function wallWindow(x){
 // Lo que sobresale de la pared trae la perspectiva y el espesor en su imagen. Se dibuja fuera del plano.
 const relief=(x,y,fn)=>at(x-9,y+18*30/63,fn);// Lleva un texto hasta el frente de un marco de 9 unidades de espesor.
 // El letrero va alto para que no lo tape ninguna cafetera. x, y es el pie de las letras.
-const sign={x:-320,y:-131,size:.86};
+const sign={get x(){return -320-63*mid()},get y(){return -131+30*mid()},size:.86};
 // Letras corpóreas. Salen de la pared hacia el salón, así que se les ve el canto de arriba y el izquierdo.
 function raised(str,x,y,size,depth,on){
   c.font='700 '+size+'px Fredoka, sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
@@ -276,10 +356,10 @@ function signLetters(on){
 }
 // Las letras encendidas, con su halo, se pintan una vez y se superponen de noche.
 let neon=null;
-const neonBox=[-460,-300,280,250];
+const neonBox=()=>[sign.x-140,sign.y-169,280,250];
 function paintNeon(R){
   neon??=document.createElement('canvas');
-  const [x,y,w,h]=neonBox,live=c;
+  const [x,y,w,h]=neonBox(),live=c;
   neon.width=Math.ceil(w*R);neon.height=Math.ceil(h*R);
   const letters=document.createElement('canvas');letters.width=neon.width;letters.height=neon.height;
   c=letters.getContext('2d');c.setTransform(R,0,0,R,-x*R,-y*R);signLetters(true);
@@ -293,50 +373,60 @@ function paintNeon(R){
 function signLight(){
   if(night<=.3||!neon)return;
   const on=Math.min(1,(night-.3)*8)*(night<.4&&Math.sin(time*13)>0?.25:1);
-  const [x,y,w,h]=neonBox;
+  const [x,y,w,h]=neonBox();
   c.save();c.globalAlpha=on;c.drawImage(neon,x,y,w,h);
   c.globalCompositeOperation='screen';glow(sign.x,sign.y-36,170,'#ffb44a55','#ff962400');c.restore();
 }
 // Letrero, pizarra, estante y sartenes de la pared del fondo de la cocina.
 function kitchenDecor(depth){
-  plane(0,-depth,-1,()=>{
+  // Con un salón más ancho, todo queda centrado en la pared.
+  plane(mid(),-depth,-1,()=>{
     for(let x of [72,196])ln(x,-183,x,-174,ink,3);
     // Sombras suaves sobre los azulejos.
     rect(276,-104,170,13,'#6b3f332b',null,0,5);for(let x of [306,338,370,402])e(x,-46,12,14,'#6b3f3326');
     rect(460,-175,115,80,'#6b3f3322',null,0,6);rect(33,-185,196,80,'#6b3f3322',null,0,15)});
-  const [x,y]=P(0,-depth);
+  const [x,y]=P(mid(),-depth);
   MigaSprites.hang(c,'utensilios',x-350.6,y+164.9,143.7);MigaSprites.hang(c,'estante',x-356,y+125.7,195);
   MigaSprites.hang(c,'pizarra',x-517.2,y+178.3,125.7);MigaSprites.hang(c,'letrero',sign.x-4.5*sign.size,sign.y+50.7*sign.size,240*sign.size,style[1]);
   signLetters(false);
-  plane(0,-depth,-1,()=>{relief(521.5,-102,()=>{
+  plane(mid(),-depth,-1,()=>{relief(521.5,-102,()=>{
     text('CAFÉ',14,-46,20,light);ln(-14,-34,42,-34,'#ffda97');ln(-14,-26,26,-26,light);ln(-14,-18,23,-18,light);
     text('8',36,-21,12,light);
   })});
 }
 // Poste de madera donde termina una pared.
-function post(){at(614,2,()=>MigaSprites.pave(c,'viga',0,0,194,18,{tall:18}),1,1,-pi/2)}
+function post(length=V*63){at(length-16,2,()=>MigaSprites.pave(c,'viga',0,0,194,18,{tall:18}),1,1,-pi/2)}
+// Muretes del modo de compra, en lugar de las paredes.
+function lowWalls(){
+  box(-.18,-3.18,U+.31,.21,0,10,'#ffbf74','#c37b49','#965337',ink,2.4);
+  box(-.18,-3.18,.21,V+3.31,0,10,'#ffcb86','#bb6b42','#d9894c',ink,2.4);
+}
 function walls(){
+  const plant=()=>at(-372-63*mid(),113+30*mid(),()=>{shadow(0,0,18,7);MigaSprites.hang(c,'maceta',0,3,50)});
+  if(view.lots){lowWalls();K.counterWall();plant();return}
   plane(0,0,1,()=>{
-    rect(0,-196,630,196,style[3],ink,3);
-    MigaSprites.pave(c,'empapelado',0,-184,630,130,{color:style[3]});
-    MigaSprites.pave(c,'friso',0,-56,630,56,{color:style[0],tall:56});
-    MigaSprites.pave(c,'viga',0,-196,630,15,{tall:15});
+    const W=V*63;
+    rect(0,-196,W,196,style[3],ink,3);
+    MigaSprites.pave(c,'empapelado',0,-184,W,130,{color:style[3]});
+    MigaSprites.pave(c,'friso',0,-56,W,56,{color:style[0],tall:56});
+    MigaSprites.pave(c,'viga',0,-196,W,15,{tall:15});
     post();
     // Sombra del reloj sobre el empapelado.
     e(350,-118,37,37,'#6b3f3326');
     rect(29,-151,54,78,'#6b3f3322',null,0,4);
   });
-  wallWindow(192);wallWindow(494);
+  windowSpots().forEach(wallWindow);
   MigaSprites.hang(c,'cuadro',47.4,-35.1,67,style[4]);
   plane(0,0,1,()=>relief(52,-78,()=>text('MIAU',0,-20,11,ink,700)));
   MigaSprites.hang(c,'reloj',335.5,84.5,87);
-  box(-.18,-.18,.21,10.31,192,11,'#ffcb86','#bb6b42','#d9894c',ink,2.4);
-  plane(.03,-.18,1,()=>MigaSprites.pave(c,'viga',0,-203,649.5,11,{tall:11}));
+  box(-.18,-.18,.21,V+.31,192,11,'#ffcb86','#bb6b42','#d9894c',ink,2.4);
+  plane(.03,-.18,1,()=>MigaSprites.pave(c,'viga',0,-203,(V+.31)*63,11,{tall:11}));
   box(-.05,-.05,.16,.16,0,194,'#cd864a','#bd7744','#93512f',ink,2);
   K.counterWall();
-  at(-372,113,()=>{shadow(0,0,18,7);MigaSprites.hang(c,'maceta',0,3,50)});pot(523,209,.75);pot(143,28,.8);
+  plant();
+  for(const x of windowSpots())x===192?pot(143,28,.8):pot(x+29,(x+29)*30/63-40,.75);
   // Las lámparas cuelgan de la viga. La imagen trae el florón, el cable y la bombita.
-  for(const [x,y] of lampSpots){
+  for(const [x,y] of lampSpots()){
     at(x,y,()=>{
       MigaSprites.hang(c,'lampara',0,77,52.7,['#f59b3e',style[1],'#e88092'][game.s.lamps]);
       glow(0,65,48,'#ffdf6a60','#ffdf6100');
@@ -352,25 +442,26 @@ function walls(){
 function perimeter(){
   // Jardineras del frente.
   for(let i=0;i<2;i++){
-    for(let j=0;j<3;j++){
+    const rows=i?Math.floor(U/3.29):3;
+    for(let j=0;j<rows;j++){
       if(!i&&j===1)continue;
-      const edge=i&&game.s.plots>0&&j<game.s.plots+1||!i&&game.s.plots===3&&j===2?14:10;
-      let t=.28+j*3.29, end=t+2.76;
-      if(!i&&j===2)t=5.45;
-      if(edge===14)t=Math.max(t,i?2.2:6.2);
+      // Del lado de la calle, la última hilera va desde la entrada hasta la esquina.
+      const edge=i?V:U;
+      let t=.28+j*(i?(U-3.42)/Math.max(1,rows-1):3.29),end=t+2.76;
+      if(!i&&j===2){t=5.45;end=V-.38}
       // Cada jardinera se arma con cajones iguales. El punto de apoyo es la esquina de adelante.
       const span=1.38,n=Math.max(1,Math.floor((end-t+.05)/span)),from=t+Math.max(0,(end-t-n*span)/2);
       for(let k=0;k<n;k++){
         const near=from+(k+1)*span,[x,y]=i?P(near,edge+.18,1):P(edge+.18,near,1);
-        at(x,y,()=>MigaSprites.scene(c,'cantero',130,i,(i+j+k)%2?lilac:null));
+        at(x,y,()=>MigaSprites.scene(c,'cantero',130,i,(i+j+k)%2?lilac:null,winter()*2));
       }
     }
   }
-  // El cartel y la maceta van en la calle, 32 unidades más abajo que el piso del salón.
-  at(...P(10.95,3.05,-32),()=>{
-    shadow(4,-19,62,30,.34);MigaSprites.scene(c,'cartel',146);
+  // El cartel y la maceta van en la vereda, contra el local.
+  at(...P(U+.95,2.9),()=>{
+    shadow(4,-19,62,30,.34);MigaSprites.scene(c,'cartel',146,false,null,winter()*2);
   });
-  if(game.s.plots<3)at(...P(10.68,5.8,-32),()=>{shadow(3,-6,36,16,.36);MigaSprites.scene(c,'maceta-entrada',104)});
+  at(...P(U+.62,6.1),()=>{shadow(3,-6,36,16,.36);MigaSprites.scene(c,'maceta-entrada',104,false,null,winter())});
 }
 function sparkle(x,y,r,f){
   at(x,y,()=>{path('M0 -1Q.13 -.11 .83 0Q.13 .12 0 1Q-.13 .12 -.83 0Q-.13 -.11 0 -1',f)},r)
@@ -404,9 +495,9 @@ const anchor=p=>P(...L.center(p));
 function piece(p,x,y,dish=null){
   MigaSprites.piece(c,p,x,y,{rotation:p.r,theme:game.s.theme,cloth:game.s.cloth,dish,time,style:p.s});
 }
-function tileMark(p,fill,stroke,l=2){if(p&&L.inside(p,game.s.plots))tile(p.u,p.v,1,1,.5,fill,stroke,l)}
+function tileMark(p,fill,stroke,l=2){if(p&&L.inside(p,game.s.land))tile(p.u,p.v,1,1,.5,fill,stroke,l)}
 function badge(p,label,col,dy=0){
-  if(!L.inside(p,game.s.plots))return;
+  if(!L.inside(p,game.s.land))return;
   const [x,y]=anchor(p);
   at(x,y+dy,()=>{
     e(0,1,15,15,'#5a3527aa');e(0,0,14,14,col,'#fff9e3',2.3);
@@ -415,17 +506,9 @@ function badge(p,label,col,dy=0){
 }
 function grid(d){
   const {plan,selected,ghost}=d;
-  for(let i=0;i<=10;i++){
-    ln(...P(i,0),...P(i,10),'#794d384f',1.6);
-    ln(...P(0,i),...P(10,i),'#794d384f',1.6);
-  }
-  for(const [u,v] of L.extensions.slice(0,game.s.plots)){
-    for(let i=0;i<=4;i++){
-      ln(...P(u+i,v),...P(u+i,v+4),'#794d385a',1.8);
-      ln(...P(u,v+i),...P(u+4,v+i),'#794d385a',1.8);
-    }
-  }
-  tileMark(L.door,'#61c6aa8c','#27735e',3);
+  for(let i=0;i<=U;i++)ln(...P(i,0),...P(i,V),'#794d384f',1.6);
+  for(let i=0;i<=V;i++)ln(...P(0,i),...P(U,i),'#794d384f',1.6);
+  tileMark(L.entry(game.s.land),'#61c6aa8c','#27735e',3);
   if(plan.pickup)tileMark(plan.pickup,'#fff4ac8a','#ca8630',2.8);
   if(d.guides){
     for(const {path} of plan.live){
@@ -449,8 +532,9 @@ function grid(d){
   if(ghost)tileMark(ghost,d.blocked?'#ec645b87':'#7cdfb4a1',d.blocked?'#ad3732':'#29866b',4);
 }
 // La cocina trabaja cuando hay un pedido de esa sección en el fuego.
-const lampSpots=[[94,-147],[405,1],[-470,-148],[-660,-58]];
-const K=MigaKitchen({P,at,onFloor,ceramic,rect,e,ln,path,poly,box,tile,plane,shadow,glow,text,paw,ink,light,ctx:()=>c,style:()=>style,post:()=>post(),decor:kitchenDecor,seeThrough});
+const lampSpots=()=>[...[94,405,620,872].slice(0,windowSpots().length).map(x=>[x,x*30/63-191.8]),[-470-63*mid(),-148+30*mid()],[-660-63*mid(),-58+30*mid()]];
+const K=MigaKitchen({P,at,onFloor,ceramic,rect,e,ln,path,poly,box,tile,plane,shadow,glow,text,paw,ink,light,ctx:()=>c,style:()=>style,post,decor:kitchenDecor,seeThrough,size:()=>({U,V,du,mid:mid(),low:!!view.lots})});
+const street=MigaStreet({P,at,shadow,glow,seeThrough,hang:MigaSprites.hang,ctx:()=>c,size:()=>({U,V,road:U+road,wall:view.lots?10:203}),windows:windowSpots,climate:()=>climate});
 const stationKeys=['coffee','oven','dough'];
 function kitchen(){
   for(const k of stationKeys){
@@ -468,7 +552,7 @@ function crew(){
   const old=crews.get(game.seats);
   // Termina un pedido antes de pasar al siguiente.
   const order=cooking.find(a=>a.ticket===old?.ticket)||cooking[0];
-  const place=order?game.station(order.dish):old?.place||'oven',[goal,face]=posts[place];
+  const place=order?game.station(order.dish):old?.place||'oven',[spot,face]=posts[place],goal=spot+mid();
   const dt=old?time-old.time:0;
   const next={place,goal,face,ticket:order?.ticket,time,u:goal,arrivals:old?.arrivals||new Map()};
   if(old&&!less&&dt>=0&&dt<.6){
@@ -498,7 +582,7 @@ function luckyCat(add){
 }
 // Los platos listos esperan sobre la media pared, al costado del lugar del mozo.
 function dispatch(spot,add){
-  const way=spot.u>5?-1:1,mid=spot.u+.5,start=way>0?Math.max(5.45,mid+.95):mid-.95,span=2.15,top=65;
+  const pass=L.pass+du,way=spot.u>pass?-1:1,middle=spot.u+.5,start=way>0?Math.max(pass+.45,middle+.95):middle-.95,span=2.15,top=65;
   const at0=(u,v=-.03,z=top)=>P(u,v,z);
   const a=start-way*.22,b=start+way*(span+.22);
   poly([at0(a,-.15),at0(b,-.15),at0(b,.09),at0(a,.09)],'#fffaf0','#8a5237',2);
@@ -525,10 +609,12 @@ function dispatch(spot,add){
   });
 }
 function drawLive(){
+  if(!view.lots)street.peek();
   kitchen();drawChef();
   const d=view.design,p=d?d.plan:game.plan;
   let draws=[],add=(y,fn)=>draws.push({y,fn});
   for(const a of p.mats.values())piece(a,...anchor(a));
+  sunlight();
   if(d)grid(d);
   if(p.pickup)dispatch(p.pickup,add);
   luckyCat(add);
@@ -554,7 +640,7 @@ function drawLive(){
         const [X,Y]=P(cat.u,cat.v);
         add(Y+.4,()=>{
           c.save();
-          if(!seated){shadow(X,Y,38,14);c.globalAlpha=Math.max(0,Math.min(1,(10.86-cat.u)*1.65));}
+          if(!seated){shadow(X,Y,38,14);c.globalAlpha=Math.max(0,Math.min(1,(U+.86-cat.u)*1.65));}
           window.drawCat(c,X,Y-(seated?21:0),{...cat,role:'guest',time:time+a.i,action:seated?(b==='eat'?'eat':'sit'):'walk',scale:1.04});
           if(seated&&cat.back)MigaSprites.backrest(c,X,Y,{style:a.data.chair.s,theme:game.s.theme,rotation:a.data.chair.r});
           c.restore();
@@ -574,6 +660,12 @@ function drawLive(){
   draws.sort((a,b)=>a.y-b.y).forEach(o=>o.fn());
   if(d)c.globalAlpha=.55;
   perimeter();c.globalAlpha=1;
+  // Los faroles y los puestos están del otro lado de la vereda: tapan a los que pasan.
+  const passing=!d&&!view.postcard&&street.people();
+  if(!d)street.puddles();
+  if(passing)passing();
+  for(const [x,y] of streetLamps())lamp(x,y);
+  street.furniture();
   if(d){
     if(d.guides)for(const {p,distance} of d.plan.live)badge(p,String(distance),'#28765e',-78);
     for(const {p} of d.plan.problems)badge(p,'!','#c84f3a',-80);
@@ -585,7 +677,7 @@ function drawLive(){
         at(x+dx*.6,y+dy*.6,()=>{path('M16 0L-11 -11L-6 0L-11 11Z','#fff9c4',ink,2.5)},1,1,Math.atan2(dy,dx));
       }
     }
-    if(d.ghost&&L.inside(d.ghost,game.s.plots)){
+    if(d.ghost&&L.inside(d.ghost,game.s.land)){
       c.save();c.globalAlpha=d.blocked?.45:.84;piece(d.ghost,...anchor(d.ghost));c.restore();
       tileMark(d.ghost,'#fff1',d.blocked?'#d2472d':'#fffed4',3);
     }
@@ -628,9 +720,9 @@ function markers(){
 let flat=null,cacheKey='',size,ratio;
 function cache(){
   const {w,h,k}=view;
-  const W=Math.max(1160,Math.ceil(Math.max(view.ox,w-view.ox)/k/300)*300),H=Math.max(540,Math.ceil(Math.max(view.oy,h-view.oy-700)/k/300)*300);
+  const W=Math.max(1160,Math.ceil(Math.max(view.ox,w-view.ox)/k/300)*300),H=Math.max(540,Math.ceil(Math.max(view.oy/k,(h-view.oy)/k-700)/300)*300);
   const R=Math.max(.55,Math.min(2.1,4300/(W*2),3550/(H*2+700),Math.ceil(view.dpr*view.fit*1.3*2)/2));
-  const key=[W,H,R,game.s.theme,game.s.stars,game.s.plots,game.s.floor,game.s.name,game.s.lamps,document.fonts.status].join();
+  const key=[W,H,R,game.s.theme,game.s.stars,game.s.land,!!view.lots,game.s.floor,game.s.name,game.s.lamps,climate.season,document.fonts.status].join();
   if(cacheKey===key)return;
   cacheKey=key;ratio=R;size=[W,H];seed=8126;
   if(!flat)flat=document.createElement('canvas');
@@ -638,13 +730,11 @@ function cache(){
   const live=c;
   c=flat.getContext('2d',{alpha:false});c.lineJoin=c.lineCap='round';c.scale(R,R);c.translate(W,H);
   garden(W,H);rect(-W,-H,W*2,H*2+700,'#31534015');keepOutside(W,H,R);K.room();floor();walls();
-  // Los faroles están en la calle, por delante de los cimientos.
-  for(const [x,y] of streetLamps())lamp(x,y);
   c=live;paintNeon(R);
 }
 function lightCycle(){
   const h=(game.s.clock%300)/300;
-  night=Math.max(0,Math.min(1,(h-.64)*13,(1-h)*13));
+  night=darkness();
   const evening=Math.max(0,1-Math.abs(h-.645)*11);
   const x=-view.ox/view.k,y=-view.oy/view.k,w=view.w/view.k+1,hg=view.h/view.k+1;
   if(evening)rect(x,y,w,hg,'rgba(255,136,48,'+evening*.18+')');
@@ -652,11 +742,11 @@ function lightCycle(){
     c.save();c.globalAlpha=night;
     rect(x,y,w,hg,'#20194e57');
     c.globalCompositeOperation='screen';
-    for(const [x,y] of lampSpots)glow(x,y+65,141,'#ffba36bb','#ff962400');
+    if(!view.lots)for(const [x,y] of lampSpots())glow(x,y+65,141,'#ffba36bb','#ff962400');
     for(const [x,y] of streetLamps())glow(x,y-138,122,'#ffe05ac7','#ffb53200');
     for(let a of game.seats)glow(...P(a.u,a.v,56),129,'#ffb34659','#ffb14600');
     c.restore();
-    signLight();
+    if(!view.lots)signLight();
   }
   if(game.s.fever>0){
     const g=c.createRadialGradient(0,250,180,0,250,820);g.addColorStop(0,'#ffb83600');g.addColorStop(1,'#ff7b124f');
@@ -666,25 +756,41 @@ function lightCycle(){
 // Un pétalo con su muesca en la punta y la mitad de abajo en sombra.
 const petal=new Path2D('M-6 0C-4 -5 3 -6 7 -2.5L5 0L7 2.5C3 6 -4 5 -6 0Z'),fold=new Path2D('M-6 0C-2 1 2 1 5 0L7 2.5C3 6 -4 5 -6 0Z');
 function petals(){
-  if(less)return;
-  for(let i=1;i<=48;i++){
+  // Pétalos en primavera, pocos en verano y hojas secas en otoño. En invierno no cae nada.
+  const dry=climate.season===2;
+  if(less||climate.season===3)return;
+  for(let i=1;i<=(climate.season===1?14:48);i++){
     let t=(time*(.036+i%3*.008)+i*.237)%1;
     let x=(i*1451%2150)-1120+178*t+Math.sin(t*19+i)*24,y=-360+t*1240;
-    if(Math.abs(x)<610&&y>Math.abs(x)*.48-230&&y<620-Math.abs(x)*.48)continue;
-    const flip=Math.sin(time*3+i),s=.8+(i%3)*.17;
+    // Adentro del local no cae nada.
+    const a=y/60,b=x/126;if(a-b>-3.4&&a+b>-3.4&&a-b<U&&a+b<V)continue;
+    const flip=Math.sin(time*3+i),s=(dry?1.15:.8)+(i%3)*.17;
     c.save();c.translate(x,y);c.rotate(time*1.37+i);c.scale(s,s*(.8+flip*.25));
-    c.fillStyle=i%5===0?'#fff4d6':['#fbb9c0','#d9c6f5','#f3a851','#dcefb4'][game.s.stars%4];c.fill(petal);
+    c.fillStyle=dry?['#e08a35','#cf5a30','#f0b942'][i%3]:i%5===0?'#fff4d6':['#fbb9c0','#d9c6f5','#f3a851','#dcefb4'][game.s.stars%4];c.fill(petal);
     c.fillStyle='#8a45401f';c.fill(fold);c.restore();
   }
 }
 function draw(ctx,g,v,t){
-  c=ctx;view=v;game=g;less=g.s.less;time=less?0:t;style=palettes[g.s.theme];
+  c=ctx;view=v;game=g;measure();less=g.s.less;time=less?0:t;style=palettes[g.s.theme];
+  climate=MigaClimate.read(g.s.clock);
   v.hits=[];cache();seed=2751;
   c.save();c.lineJoin=c.lineCap='round';
-  if(v.design)rect(0,0,v.w,v.h,['#acce76','#a2ca78','#cdd17c','#9dce8a'][game.s.stars%4]);
+  if(v.design)rect(0,0,v.w,v.h,grass()[0]);
   c.translate(view.ox,view.oy);c.scale(v.k,v.k);
   c.drawImage(flat,-size[0],-size[1],flat.width/ratio,flat.height/ratio);
-  drawLive();if(!view.design){lightCycle();petals();markers();}
+  if(!v.postcard)street.advance(t,!less&&!v.design,night,game.seats.map(a=>a.cat?.variant));
+  if(view.lots){
+    // La punta de la barra es más alta que el murete y queda por delante del verde.
+    c.save();c.beginPath();c.rect(-9999,-9999,19999,19999);
+    [P(-.18,.14),P(-.18,.14,65),P(-.18,-.2,65),P(.6,-.2,65),P(.6,.14)].forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+    c.closePath();c.clip('evenodd');parcels();c.restore();
+  }
+  drawLive();
+  if(!view.design){
+    if(!less)street.weather(-v.ox/v.k,-v.oy/v.k,v.w/v.k+1,v.h/v.k+1);
+    lightCycle();street.fireflies(night);petals();
+    if(!view.lots)markers();
+  }
   c.restore();
 }
 // Miniatura de un equipo para la tienda.
@@ -695,6 +801,6 @@ function station(ctx,k,n,theme){
   c.translate(k==='dough'&&big?92:100,big?149:145);c.scale(size,size);
   K.station(k,n,0,false);c.restore();
 }
-window.MigaArt={draw,P,station,refresh:()=>cacheKey='',coin(ctx,x,y,r,t){c=ctx;coin(x,y,r,t)}};
+window.MigaArt={draw,P,lotSpots,street,station,refresh:()=>cacheKey='',coin(ctx,x,y,r,t){c=ctx;coin(x,y,r,t)}};
 })();
 

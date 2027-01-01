@@ -186,7 +186,7 @@ class Workshop{
     this.events.abort();document.activeElement?.blur();$('design').hidden=true;
   }
   get pieces(){return this.draft.layout}
-  get plots(){return this.g.s.plots}
+  get land(){return this.g.s.land}
   stock(a){return this.g.s.stock[a.id]||0}
   // Los gatitos de la suerte están siempre en la barra.
   used(a){return L.lucky(a.id)?this.stock(a):this.count[a.id]||0}
@@ -311,7 +311,7 @@ class Workshop{
     buy.innerHTML=limit||(lock?icon('lock')+lock:a.price>g.s.cash?'Faltan '+icon('coin')+pretty(Math.ceil(a.price-g.s.cash)):'Comprar 1 '+icon('coin')+priceText(a.price));
   }
   refresh(){
-    const plan=this.plan=L.plan(this.pieces,this.plots),g=this.g;
+    const plan=this.plan=L.plan(this.pieces,this.land),g=this.g;
     this.count=I.placed(this.draft);
     const result=L.metrics(plan,g.speed,g.duration,g.s.help,MigaBalance.arrivalWait/I.arrivals(this.draft,g.s.stock)),diff=Math.round((result.plates-this.original)*10)/10;
     $('stats').innerHTML='<b>'+plan.live.length+' / '+plan.tables.length+' mesas</b><span>'+rateText(plan.distance)+' pasos de ida</span><b>'+rateText(result.plates)+' platos/min</b><span class="'+(diff<0?'slower':'')+'">'+(diff===0?rateText(result.roundTrip)+' s por viaje':(diff>0?'+':'')+rateText(diff)+' por min')+'</span>';
@@ -394,7 +394,7 @@ class Workshop{
   }
   object(q){
     const key=L.key(q),{solids,mats}=this.plan;
-    if(L.inside(q,this.plots)){
+    if(L.inside(q,this.land)){
       if(this.group==='Pisos'&&mats.has(key))return mats.get(key);
       if(solids.has(key))return solids.get(key);
     }
@@ -403,7 +403,7 @@ class Workshop{
       const [x,y]=MigaArt.P(...L.center(p));
       return Math.abs(q.X-x)<(p.k==='table'?49:32)&&q.Y<y-15&&q.Y>y-84;
     }).sort((a,b)=>b.u+b.v-a.u-a.v);
-    return above[0]||(L.inside(q,this.plots)&&mats.get(key));
+    return above[0]||(L.inside(q,this.land)&&mats.get(key));
   }
   start(x,y){
     const q=this.point(x,y);
@@ -412,13 +412,13 @@ class Workshop{
   target(p,q){return (L.rug(p)?this.plan.mats:this.plan.solids).get(L.key(q))}
   occupied(p,q){
     const other=this.target(p,q);
-    return !!(other&&other!==p)||(!L.rug(p)&&L.key(q)===L.key(L.door));
+    return !!(other&&other!==p)||(!L.rug(p)&&L.key(q)===L.key(L.entry(this.land)));
   }
   hover(x,y,from=null){
     const q=this.point(x,y);
     if(from?.item){this.detail=null;this.selected=from.item}
     const active=this.brush||this.selected;
-    if(!active||!L.inside(q,this.plots)){
+    if(!active||!L.inside(q,this.land)){
       this.ghost=null;this.blocked=false;return this.object(q)?'pointer':'grab';
     }
     this.blocked=this.occupied(active,q);
@@ -427,7 +427,7 @@ class Workshop{
   }
   drop(x,y,from,drag=false){
     if(!from)return;
-    const q=this.point(x,y),inside=L.inside(q,this.plots),over=this.object(q),active=this.brush||this.selected;
+    const q=this.point(x,y),inside=L.inside(q,this.land),over=this.object(q),active=this.brush||this.selected;
     this.ghost=null;this.detail=null;
     if(drag&&!this.onScene(x,y)){this.refresh();return}
     if(!drag&&!this.brush&&over&&(!active||inside&&this.target(active,q))){

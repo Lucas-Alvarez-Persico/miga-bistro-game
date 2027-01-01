@@ -46,7 +46,7 @@ En **Salón → Editar salón** se pausa el servicio. La tienda vende una unidad
 - Cada cliente atendido suma un punto de experiencia y con ella subís de nivel. La decoración no da experiencia.
 - La decoración da **fama**, con ocho niveles. Cada uno acerca un 15 % más rápido a los clientes. Cuentan los dos mejores modelos distintos de cada grupo y los acabados aplicados. Las copias no suman. La fama depende del salón guardado, así que baja si retirás piezas.
 - El **gatito de la suerte** multiplica el ritmo de llegada: cobre ×1,1 (nivel 2), plata ×1,2 (nivel 4), oro ×1,35 (nivel 6) y diamante ×1,5 (nivel 8). Se compran en ese orden y cada uno reemplaza al anterior. Saluda siempre desde el extremo derecho de la barra de la cocina y no ocupa baldosas.
-- En **Salón** podés sumar tres sectores de 4 × 4 al alcanzar los niveles 3, 5 y 7. La grilla pasa de 100 a 148 casillas.
+- En **Salón → Ampliar el local** podés comprar los tres terrenos que rodean el local al alcanzar los niveles 3, 5 y 7. Las parcelas aparecen marcadas en verde, cada una con su precio, y vos elegís el orden: sureste, noreste o noroeste. Cada uno suma una franja de 4 casillas de fondo, y la grilla pasa de 100 a 252 casillas.
 - En **Barrio** conocé a los doce vecinos y sus propinas. En **Salón → Compartir y visitar** podés bajar una postal o una invitación `.miga.json` y comparar dos restaurantes con el mismo personal. La invitación solo contiene datos del salón. Usá la misma versión del catálogo para ver los objetos personalizados.
 
 ![Comparación de salones](Visitas.png)
@@ -88,7 +88,7 @@ Cada mejora suma un 15 % de velocidad y un 8 % de valor a los platos de su secci
 
 Cada práctica tiene tres rondas y su propia espera de 55 segundos de servicio. Tres aciertos suman un rango de maestría, hasta cinco. Cada rango agrega un 10 % al valor base de esa receta y un 20 % de su pasiva inicial. Tocá pedidos para adelantar el servicio. Juntar propinas antes de diez segundos permite alcanzar un multiplicador de ×3. La hora pico dura veinte segundos. La barra espaciadora la activa cuando la campana está llena.
 
-La primera estrella requiere nivel 8, toda la carta, 4.500 platos servidos y 5.000.000 de monedas. Al mudarte conservás el salón, el inventario, las ampliaciones, el nivel, las maestrías y el álbum de vecinos. También conservás al equipo contratado y los equipos de la cocina. Volvés a comprar sus mejoras y a aprender las recetas. Cada estrella aporta un 50 % extra sobre el ingreso base.
+La primera estrella requiere nivel 8, toda la carta, 4.500 platos servidos y 5.000.000 de monedas. Al mudarte conservás el salón, el inventario, los terrenos, el nivel, las maestrías y el álbum de vecinos. También conservás al equipo contratado y los equipos de la cocina. Volvés a comprar sus mejoras y a aprender las recetas. Cada estrella aporta un 50 % extra sobre el ingreso base.
 
 El simulador con semilla 42 llegó a la primera estrella en unas 2 h 57 min con un toque por segundo, 4 h 22 min con un toque cada cinco segundos y algo más de 9 h si se deja de tocar al completar el equipo. Los tres perfiles compran, decoran y cambian el especial periódicamente. Son estimaciones sin prácticas, pausas de edición ni ganancias por ausencia. Al volver después de un minuto, el equipo completo aporta el 25 % del ingreso estimado por un máximo de cuatro horas.
 

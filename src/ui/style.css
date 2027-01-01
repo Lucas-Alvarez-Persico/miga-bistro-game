@@ -47,6 +47,36 @@ button:active{transform:translateY(2px) scale(.96)}
 .bottomleft{gap:12px}
 .day{gap:6px;padding:3px 13px 6px 7px;border-radius:30px;font-size:16px}
 .day .ico{width:28px;height:28px}
+.season{white-space:pre}
+@media(max-width:350px){.season{display:none}}
+#lots{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#lots[hidden]{display:none}
+#lots button{pointer-events:auto}
+#lotbar{position:absolute;left:50%;bottom:max(var(--pad),env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:94vw;padding:9px 12px 14px 20px;font-size:18px;pointer-events:auto}
+#lotbar{flex-wrap:wrap;justify-content:center;row-gap:8px}
+#lotbar .plain{padding:8px 6px}
+.lot.picked span{background:#ffdc66}
+#lotbar .claim{width:auto;margin:0;padding-inline:20px}
+#lotcash{display:flex;align-items:center;gap:5px;font:700 18px Fredoka,sans-serif}
+#lotcash .ico{width:28px;height:28px}
+.lot{position:absolute;display:flex;flex-direction:column;align-items:center;translate:-50% -62%}
+/* El botón queda quieto y flota su contenido: si se moviera bajo el cursor, temblaría. */
+.lot:hover,.lot:active{transform:none}
+.lot>*{pointer-events:none;animation:lot 2s ease-in-out infinite}
+.lot i .ico{display:block;width:62px;height:62px;transition:transform .15s}
+.lot:hover i .ico,.lot:focus-visible i .ico,.lot.picked i .ico{transform:scale(1.14)}
+.lot span{display:flex;align-items:center;gap:4px;margin-top:-7px;padding:2px 12px 4px 6px;font:700 18px Fredoka,sans-serif;white-space:nowrap;background:var(--paper);border:3px solid var(--stroke);border-radius:20px;box-shadow:0 3px 0 #683c2c}
+.lot span .ico{width:25px;height:25px}
+.lot small{margin-top:6px;padding:1px 9px;font:800 12.5px Nunito,sans-serif;white-space:nowrap;color:#fff;background:#2f7a3ae0;border-radius:10px}
+.lot.locked span{padding-left:12px}
+.lot.short i,.lot.locked i{filter:saturate(.75)}
+.lot.short span{color:#b0442f}
+@keyframes lot{50%{translate:0 -7px}}
+.claim+.stat{margin-top:12px}
+@media(max-width:575px){
+  #lotbar{gap:10px;padding:7px 9px 11px 15px;font-size:15px}#lotcash{font-size:15px}#lotcash .ico{width:22px;height:22px}#lotbar .claim{font-size:16px;padding-inline:14px}
+  .lot i .ico{width:42px;height:42px}.lot span{font-size:14px;padding:1px 8px 2px 4px;border-width:2px;margin-top:-5px}.lot span .ico{width:19px;height:19px}.lot small{margin-top:4px;font-size:10.5px;padding:0 7px}
+}
 .zoom{height:46px;pointer-events:auto;padding:0 3px 4px}
 .zoom button{width:40px;height:32px}
 .zoom .ico{width:25px;height:25px}

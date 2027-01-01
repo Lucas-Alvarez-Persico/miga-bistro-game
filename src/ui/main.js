@@ -12,13 +12,19 @@ const v={panX:0,panY:0,zoom:1,hits:[],hover:''};
 let page='',returnFocus=null,toastTime=0,stamp=0,anim=0,hiddenAt=0,down=null,pending=null;
 let game=new Game(undefined,event);
 function transform(){
-  const {sw:w,sh:h,fit,zoom}=v,extra=game.s.plots;
+  const {sw:w,sh:h,fit,zoom}=v,{U,V}=MigaLayout.size(game.s.land),extra=U+V-20;
   v.k=fit*zoom;
-  const maxX=Math.max(0,((extra?1720:1560)*v.k-w)/2+56),maxY=Math.max(0,((extra?1120:990)*v.k-h)/2+65);
+  const maxX=Math.max(0,((1560+extra*63)*v.k-w)/2+56),maxY=Math.max(0,((990+extra*30)*v.k-h)/2+65);
   v.panX=Math.max(-maxX,Math.min(maxX,v.panX));v.panY=Math.max(-maxY,Math.min(maxY,v.panY));
+  if(v.lots){
+    // Al elegir un terreno entran todas las parcelas que quedan.
+    const b=lotsBox(U,V);
+    v.ox=w*.5+v.panX-(b.left+b.right)/2*v.k;v.oy=h*.5+v.panY-(b.top+b.bottom)/2*v.k-(w<576?10:30);
+    return;
+  }
   // Con el salón abierto, el encuadre incluye la cocina del fondo.
-  v.ox=w*.5+v.panX+(v.design?(extra?-60:0):(extra?35:95))*v.k;
-  v.oy=h*.5-(v.design?(extra?273:212):(extra?228:166))*v.k+v.panY-(v.design?0:(w<576?20:Math.min(33,h*.042)));
+  v.ox=w*.5+v.panX+(U-V+(v.design?0:3))*31.5*v.k;
+  v.oy=h*.5-((v.design?212:166)+extra*15)*v.k+v.panY-(v.design?0:(w<576?20:Math.min(33,h*.042)));
 }
 function resize(){
   const w=innerWidth,h=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
@@ -30,7 +36,12 @@ function resize(){
     if(w<=760)v.sh=tray.top;else v.sw=tray.left;
     v.fit=Math.max(.29,Math.min(v.sw/1340,(v.sh-96)/854));
   }
-  if(game.s.plots)v.fit*=.865;
+  const {U,V}=MigaLayout.size(game.s.land);
+  v.fit*=23/(U+V+3);
+  if(v.lots){
+    const b=lotsBox(U,V);
+    v.fit=Math.min((w-(w<576?0:60))/(b.right-b.left),(h-190)/(b.bottom-b.top));
+  }
   transform();
 }
 function zoomBy(f,x=v.sw*.5,y=v.sh*.5){
@@ -87,7 +98,10 @@ function event(type,data){
     case 'bill': sound.play('pop');break;
     case 'ready': sound.play('pop'); toast('¡Campana lista! Activá la hora pico.');break;
     case 'rush': sound.play('bell');burst(v.w*.5,v.h*.44,35);toast('¡Hora pico! Cobrás el doble durante 20 s.');break;
-    case 'day':toast(data.dish<0?'Día tranquilo · Elegí tu especial libremente':'Hoy piden '+menu[data.dish][0]+' · Revisá tu especial',3600);break;
+    case 'day':{
+      const arrival=MigaClimate.arrival(game.day);
+      toast((arrival?arrival+' · ':'')+(data.dish<0?'Día tranquilo. Elegí tu especial libremente':'Hoy piden '+menu[data.dish][0]+'. Revisá tu especial'),arrival?4800:3600);break;
+    }
     case 'level':
       sound.play('level');burst(v.w*.5,v.h*.42,45);
       toast('¡Nivel '+level+'! '+(MigaContent.dishes.find(d=>d.level===level)?.name||'Nuevos vecinos')+' disponible',3500);
@@ -115,7 +129,7 @@ function hud(){
   const need=levels[lv]-levels[lv-1],done=game.xp-levels[lv-1];
   $('xp').style.width=(need?100*done/need:100)+'%';put('xptext',need?(need>999?Math.floor(100*done/need)+' %':done+' / '+need):'Máx.');
   put('fame','<span>Fama '+game.fame+'</span> Llegadas ×'+times(game.arrivals));
-  put('day',icon((s.clock%300)>198?'moon':'sun')+'Día '+(1+Math.floor(s.clock/300)));
+  put('day',icon((s.clock%300)>198?'moon':'sun')+'Día '+(1+Math.floor(s.clock/300))+(MigaClimate.active.length>1?'<span class="season">· '+MigaClimate.read(s.clock).label+'</span>':''));
   const hot=game.demand;
   $('demand').hidden=hot<0;
   if(hot>=0){
@@ -170,8 +184,7 @@ function upgrade(k){
     cook:[thumb('chef',0),'Velocidad de cocina +'+n*11+' %',max?'Cocina al máximo.':'+11 % de velocidad.'],
     run:[thumb('waiter',2),'Velocidad de mozos +'+n*9+' %',max?'Servicio al máximo.':'+9 % de velocidad.'],
     help:[thumb('waiter',8),'Dos pedidos a la vez.',max?'Lleva platos junto a Tito.':'Contratá a Lola.'],
-    jar:[icon('jar'),n*25+' % de cobro automático.',max?'Extra por propina +32 %.':'+25 % de cobro y +8 % de propina.'],
-    plots:[icon('sofa'),(100+16*n)+' casillas · '+n+' de 3 ampliaciones.',max?'Tamaño máximo.':'Sumá 16 casillas.']
+    jar:[icon('jar'),n*25+' % de cobro automático.',max?'Extra por propina +32 %.':'+25 % de cobro y +8 % de propina.']
   }[k];
   return item(detail[0],upgrades[k][0],detail[1]+' '+detail[2],buy(k));
 }
@@ -230,13 +243,15 @@ function content(id){
     case 'compare':return MigaVisits.comparison(game);
     case 'room':
       return btn(icon('sofa')+'Editar salón · Tienda e inventario','decorate')+
+        (game.cost('plots')===null?'':btn(icon('barrio')+'Ampliar el local','lots'))+
+        stat('Tamaño del salón',(z=>z.U*z.V+' casillas')(MigaLayout.size(s.land))+' · '+s.plots+' de 3 terrenos')+
         stat('Mesas en servicio',game.seats.length+' de '+s.stock.table)+
         stat('Viaje de ida del mozo',game.plan.distance.toFixed(1).replace('.',',')+' pasos')+
         stat('Fama',game.fame+' de '+MigaBalance.fame.length+' · '+MigaInventory.fame(s)+(MigaBalance.fame[game.fame]?' / '+MigaBalance.fame[game.fame]:'')+' pts')+
         stat('Gatito de la suerte',MigaInventory.luck(s.stock)>1?'×'+times(MigaInventory.luck(s.stock)):'Ninguno')+
         stat('Ritmo de llegada','×'+times(game.arrivals)+' · una mesa libre espera '+times(Math.round(game.wait*10)/10)+' s')+
         '<p style="margin:10px 4px">La decoración da fama y la fama acerca más rápido a los clientes. Cuentan los dos mejores modelos distintos de cada grupo. Las copias no suman. El gatito de la suerte saluda desde la barra de la cocina. Cada versión nueva reemplaza a la anterior.</p>'+
-        upgrade('plots')+panelBtn('Compartir y visitar','friends');
+        panelBtn('Compartir y visitar','friends');
     case 'hood':
       return intro(icon('barrio'),game.neighborhood+' · '+s.stars+' '+(s.stars===1?'estrella':'estrellas'),'A cada estrella, un barrio nuevo y un 50 % adicional al ingreso base.')+
         stat('Próximo local',blocks[(s.stars+1)%blocks.length])+stat('Nivel del bistró',lv+' / '+levels.length)+stat('Recetas aprendidas',game.available().length+' / '+menu.length)+stat('Platos servidos',fmt(s.served)+' / '+fmt(MigaBalance.openingPlates))+stat('Fondo de apertura',fmt(s.cash)+' / '+fmt(openingCost))+
@@ -279,6 +294,49 @@ function content(id){
 
 let backup;
 const welcome='¡Abriste Miga Bistró! Tocá un pedido para empezar a cocinarlo.';
+// Modo de compra de terrenos: las parcelas se marcan en verde y cada una lleva su cartel flotante.
+const lotNames={s:'Terreno del sureste',n:'Terreno del noreste',o:'Terreno del noroeste'};
+function lotsMode(on){
+  v.lots=on;$('hud').hidden=on;$('lots').hidden=!on;
+  all('#lots .lot').forEach(b=>b.remove());
+  if(on){
+    const cost=game.cost('plots'),locked=game.level<game.required('plots'),now=MigaLayout.size(game.s.land);
+    for(const {side} of MigaArt.lotSpots(game)){
+      const b=document.createElement('button'),next=MigaLayout.size(game.s.land+side);
+      b.className='lot'+(locked?' locked':cost>game.s.cash?' short':'');
+      Object.assign(b.dataset,{action:locked?'lot-lock':'lot-pick',i:side});
+      b.setAttribute('aria-label',lotNames[side]+', '+fmt(cost)+' monedas');
+      b.innerHTML='<i>'+(locked?icon('lock'):MigaSprites.picture('mejorar'))+'</i><span>'+(locked?'Nivel '+game.required('plots'):icon('coin')+short(cost))+'</span><small>+'+(next.U*next.V-now.U*now.V)+' casillas</small>';
+      b.onpointerenter=b.onfocus=()=>{v.lots=side};b.onpointerleave=b.onblur=()=>{if(v.lots)v.lots=picked||true};
+      $('lots').append(b);
+    }
+    pickLot('');
+  }
+  previousSize='';resize();center();
+}
+// Al tocar un terreno se confirma la compra en la barra de abajo.
+let picked='';
+function pickLot(side){
+  picked=side;v.lots=side||true;
+  all('#lots .lot').forEach(b=>b.classList.toggle('picked',b.dataset.i===side));
+  const coins=n=>'<b id="lotcash">'+icon('coin')+short(Math.floor(n))+'</b>',cost=game.cost('plots');
+  $('lotbar').innerHTML=side?'<span>¿Comprar el '+lotNames[side].toLowerCase()+'?</span>'+coins(cost)+
+    '<button class="claim" data-action="buy" data-k="plots" data-i="'+side+'">Comprar</button>'+btn('Cancelar','lot-drop','plain'):
+    '<span>Elegí un terreno</span>'+coins(game.s.cash)+btn('Volver','lots-off');
+  if(side)document.querySelector('#lotbar .claim').focus({preventScroll:true});
+}
+const lotsBack=()=>picked?pickLot(''):lotsMode(false);
+// Lo que tiene que entrar en pantalla: el local con las paredes bajas y los terrenos que quedan.
+function lotsBox(U,V){
+  const free=side=>game.s.land.includes(side)?0:4,s=free('s'),n=free('n'),o=free('o');
+  return {left:-(U+3+o)*63-25,right:(V+Math.max(s,n))*63+25,top:n||o?-225:-170,bottom:(U+V+s)*30+15};
+}
+function placeLots(){
+  for(const {side,x,y} of MigaArt.lotSpots(game)){
+    const b=document.querySelector('.lot[data-i="'+side+'"]');
+    if(b){b.style.left=v.ox+x*v.k+'px';b.style.top=v.oy+y*v.k+'px'}
+  }
+}
 function decorate(){
   close();page='design';$('hud').hidden=true;
   v.design=new MigaWorkshop(game,v,toast,k=>{
@@ -357,7 +415,7 @@ function pickBackup(){
   input.click();
 }
 function act(b){
-  const {panel,action,k}=b.dataset,i=+b.dataset.i;
+  const {panel,action,k}=b.dataset,i=b.dataset.k==='plots'?b.dataset.i:+b.dataset.i;
   if(panel){display(panel);return}
   if(action.startsWith('set-')){
     const key=action.slice(4);game.s[key]=!game.s[key];
@@ -368,6 +426,15 @@ function act(b){
     case 'invite':MigaVisits.invite(game);break;
     case 'example':MigaVisits.example();display('compare');break;
     case 'visit':MigaVisits.visit(()=>display('compare'),toast);break;
+    case 'lots':close();lotsMode(true);break;
+    case 'lots-off':sound.play('close');lotsMode(false);break;
+    case 'lot-drop':sound.play('close');pickLot('');break;
+    case 'lot-pick':{
+      const side=b.dataset.i,lack=game.cost('plots')-game.s.cash;
+      if(lack>0){toast('Te faltan '+fmt(lack)+' monedas.');sound.play('error');break;}
+      sound.play('tap');pickLot(side);break;
+    }
+    case 'lot-lock':sound.play('error');toast('Este terreno se habilita en el nivel '+game.required('plots')+'.');break;
     case 'decorate':decorate();break;
     case 'practice':startPractice(i);break;
     case 'buy':{
@@ -377,7 +444,7 @@ function act(b){
       if(game.buy(k,i)){
         const box=b.getBoundingClientRect();
         if(k==='plots'||k==='help'||MigaBalance.hires.includes(k)){
-          close();resize();center();toast({help:'¡Lola se suma al equipo!',waiter:'¡Llegó Tito! Ahora él lleva los platos.',chef:'¡Llegó Coco! Ahora cocina cada pedido.',cashier:'¡Llegó Olivia! Ahora ella cobra las mesas.',plots:'¡16 casillas nuevas! Podés usarlas en Editar salón.'}[k]+(k!=='plots'&&k!=='help'&&game.auto?' ¡El bistró ya funciona solo!':''),3500);
+          close();if(k==='plots')lotsMode(false);resize();center();toast({help:'¡Lola se suma al equipo!',waiter:'¡Llegó Tito! Ahora él lleva los platos.',chef:'¡Llegó Coco! Ahora cocina cada pedido.',cashier:'¡Llegó Olivia! Ahora ella cobra las mesas.',plots:'¡El local creció! Ubicá tus muebles en Editar salón.'}[k]+(k!=='plots'&&k!=='help'&&game.auto?' ¡El bistró ya funciona solo!':''),3500);
         }else{
           display(page,true);
           toast(k==='dish'?(newDish?'¡Receta aprendida! '+menu[i][0]:menu[i][0]+' · Nivel '+game.s.recipes[i]):stations[k]?'¡Llegó a la cocina! '+stations[k].tiers[game.s[k]]:'¡Mejora lista!');
@@ -431,7 +498,7 @@ function hit(x,y){
   }
 }
 function press(o){
-  if(!o)return;
+  if(!o||v.lots)return;
   if(o.station){display('kitchen');return;}
   let a=o.a;
   if(a?.phase==='bill'){game.tap(a)}
@@ -501,9 +568,9 @@ document.addEventListener('keydown',e=>{
   }
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   sound.unlock();
-  if(e.key==='Escape'){close();return}
+  if(e.key==='Escape'){if(v.lots)lotsBack();else close();return}
   if(page==='design'&&e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.blur();return;}
-  if(page)return;
+  if(page||v.lots)return;
   const a=game.seats[e.key==='0'?9:+e.key-1];
   if(a){press({id:'table',a});return}
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)useRush();}
@@ -532,12 +599,13 @@ function loop(now){
     if(inShop()&&(game.level!==preLevel||preFever!==(game.s.fever>0)||canMove!==game.canMove||page==='menu'&&preDay!==game.day))display(page,true);
     if(now-hudAt>100){hud();hudAt=now}
   }
-  const key=[v.w,v.h,game.s.theme,game.s.stars,game.s.plots].join();
+  const key=[v.w,v.h,game.s.theme,game.s.stars,game.s.land].join();
   if(page&&page!=='design'&&previousSize===key)return;
   if(page==='design'&&previousSize===key&&now-drawAt<26)return;
   if(previousSize===key&&now-drawAt<(game.s.less?48:15))return;
   previousSize=key;drawAt=now;const shown=v.design?Object.assign(Object.create(game),{s:{...game.s,...v.design.draft}}):game;
   MigaArt.draw(ctx,shown,v,anim);
+  if(v.lots)placeLots();
 }
 all('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon)});
 const portrait=$('portrait');

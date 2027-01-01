@@ -8,7 +8,7 @@ const depth=3;
 const spots={coffee:[2.1,-2.08],oven:[5.05,-2.3],dough:[8.2,-2.3]};
 const steel=['#eef3ee','#bccbc8','#d9e3df'];
 const c=()=>T.ctx();
-const spot=k=>P(...spots[k]);
+const spot=k=>P(spots[k][0]+T.size().mid,spots[k][1]);
 const puff=(x,y,t,n=3)=>{
   for(let i=0;i<n;i++){
     const u=(t*.55+i/n)%1;
@@ -321,11 +321,12 @@ function station(k,n,t,on){
 }
 // Piso y paredes. Quedan en el lienzo fijo junto al jardín.
 function room(){
-  const s=T.style(),W=depth*63;
-  shadow(-540,290,330,110,.2);
-  box(-.12,-depth-.12,10.24,depth+.12,-32,31,'#d8c4a0','#a4603e','#84422f',ink,3);
-  box(-.14,-depth-.14,10.28,depth+.14,-12,12,'#cf8548','#edac62','#d08a4e',ink,2.5);
-  for(let i=0;i<20;i++)for(let j=0;j<6;j++)T.ceramic('cocina',i*.5,-depth+j*.5,.5,(i+j)%2);
+  const s=T.style(),W=depth*63,{U,V,low}=T.size(),wide=U*63;
+  // Sombra de contacto, angosta: el local apoya en el suelo.
+  for(let i=0;i<4;i++)tile(-.1,-depth-.1,U+.24+i*.07,V+depth+.24+i*.07,-5,'#61352016');
+  box(-.14,-depth-.14,U+.28,depth+.14,-5,5,'#cf8548','#edac62','#d08a4e',ink,2.5);
+  for(let i=0;i<U*2;i++)for(let j=0;j<6;j++)T.ceramic('cocina',i*.5,-depth+j*.5,.5,(i+j)%2);
+  if(low)return;
   // La pared derecha sigue hasta la esquina de la cocina.
   plane(0,0,1,()=>{
     rect(-W,-196,W,196,'#ffedc9',ink,3);
@@ -336,31 +337,31 @@ function room(){
   T.seeThrough(-103,-82.5,124,137.7,[[33.7,16.7],[104.7,50],[104.7,107.3],[33.7,75.3]]);
   MigaSprites.hang(c(),'ventanita',-103,-82.5,124);
   plane(0,-depth,-1,()=>{
-    rect(0,-196,630,196,'#ffedc9',ink,3);
-    MigaSprites.pave(c(),'azulejo-crema',0,-183,630,92);MigaSprites.pave(c(),'azulejo-menta',0,-91,630,92);
-    MigaSprites.pave(c(),'zocalo',0,-10,630,10,{color:s[1]});MigaSprites.pave(c(),'viga',0,-196,630,15,{tall:15});
-    T.post();
+    rect(0,-196,wide,196,'#ffedc9',ink,3);
+    MigaSprites.pave(c(),'azulejo-crema',0,-183,wide,92);MigaSprites.pave(c(),'azulejo-menta',0,-91,wide,92);
+    MigaSprites.pave(c(),'zocalo',0,-10,wide,10,{color:s[1]});MigaSprites.pave(c(),'viga',0,-196,wide,15,{tall:15});
+    T.post(wide);
   });
   T.decor(depth);
-  box(-.18,-depth-.18,10.31,.21,192,11,'#ffbf74','#c37b49','#965337',ink,2.4);
+  box(-.18,-depth-.18,U+.31,.21,192,11,'#ffbf74','#c37b49','#965337',ink,2.4);
   box(-.18,-depth-.18,.21,depth,192,11,'#ffcb86','#bb6b42','#d9894c',ink,2.4);
-  plane(-.18,.03-depth,-1,()=>MigaSprites.pave(c(),'viga',0,-203,649.5,11,{tall:11}));
+  plane(-.18,.03-depth,-1,()=>MigaSprites.pave(c(),'viga',0,-203,(U+.31)*63,11,{tall:11}));
   plane(.03,-depth-.18,1,()=>MigaSprites.pave(c(),'viga',0,-203,W,11,{tall:11}));
   box(-.05,-depth-.05,.16,.16,0,194,'#cd864a','#bd7744','#93512f',ink,2);
 }
 // Media pared entre la cocina y el salón, con barra y puerta vaivén.
 function counterWall(){
-  const s=T.style();
+  const s=T.style(),{U,du}=T.size(),wide=U*63,runs=U>10?4:3,run=(U+.31)/runs;
   plane(0,0,-1,()=>{
-    rect(0,-58,630,58,s[1],ink,2.4);
-    MigaSprites.pave(c(),'friso',0,-62,630,62,{color:s[0],tall:62});
-    MigaSprites.hang(c(),'puerta',559,1,70);
+    rect(0,-58,wide,58,s[1],ink,2.4);
+    MigaSprites.pave(c(),'friso',0,-62,wide,62,{color:s[0],tall:62});
+    MigaSprites.hang(c(),'puerta',559+63*du,1,70);
   });
-  box(-.18,-.2,10.31,.34,56,8,'#ffcf8e','#b56d42','#d99858',ink,2.4);
-  // Tres tramos espejados, para que la veta siga de uno al otro.
-  T.onFloor(64,()=>{c().transform(0,1,1,0,0,0);for(let i=0;i<3;i++)MigaSprites.lay(c(),'barra',-.18+i*3.437,-.2,3.437,.34,{mirror:i%2>0})});
-  tile(-.18,-.2,10.31,.34,64,null,ink,2.4);
-  plane(-.18,.14,-1,()=>MigaSprites.pave(c(),'riel',0,-64,649.5,8,{tall:8}));
+  box(-.18,-.2,U+.31,.34,56,8,'#ffcf8e','#b56d42','#d99858',ink,2.4);
+  // Tramos espejados, para que la veta siga de uno al otro.
+  T.onFloor(64,()=>{c().transform(0,1,1,0,0,0);for(let i=0;i<runs;i++)MigaSprites.lay(c(),'barra',-.18+i*run,-.2,run,.34,{mirror:i%2>0})});
+  tile(-.18,-.2,U+.31,.34,64,null,ink,2.4);
+  plane(-.18,.14,-1,()=>MigaSprites.pave(c(),'riel',0,-64,(U+.31)*63,8,{tall:8}));
 }
 return {depth,spots,spot,station,room,counterWall};
 };

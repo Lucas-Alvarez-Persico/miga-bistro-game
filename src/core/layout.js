@@ -5,13 +5,28 @@ if(typeof window==='undefined'&&!globalThis.MigaContent) require('../../generate
 const catalog=new Map(MigaContent.items.filter(i=>i.kind==='decor').map(item=>[item.id,item]));
 const names=Object.fromEntries(MigaContent.items.filter(i=>i.kind==='furniture').map(i=>[i.id,i.name]));
 const directions=[[0,1],[1,0],[0,-1],[-1,0]];
-const door={u:9,v:4},street=[10.86,4.5];
+const door={u:9,v:4};
 const center=p=>[p.u+.5,p.v+.5];
-const extensions=[[2,10],[6,10],[10,6]];
-function inside({u,v},plots=0){
-  if(!Number.isInteger(u)||!Number.isInteger(v)||u<0||v<0)return false;
-  if(u<10&&v<10)return true;
-  return extensions.some(([x,y],i)=>i<plots&&u>=x&&u<x+4&&v>=y&&v<y+4);
+// Terrenos que se pueden comprar: s es el sureste, n el noreste y o el noroeste, detrás de la cocina.
+// land guarda los comprados, en orden. Cada uno suma una franja de todo el ancho del local.
+// El origen sigue en la esquina del fondo, así que la entrada se corre con la pared de la calle.
+const sides=['s','n','o'],deep=4;
+const has=(land,side)=>(land||'').includes(side);
+const size=land=>({U:10+deep*has(land,'n'),V:10+deep*(has(land,'s')+has(land,'o'))});
+const validLand=land=>typeof land==='string'&&new Set(land).size===land.length&&[...land].every(k=>sides.includes(k));
+const entry=land=>({u:size(land).U-1,v:door.v});
+function inside({u,v},land=''){
+  const {U,V}=size(land);
+  return Number.isInteger(u)&&Number.isInteger(v)&&u>=0&&v>=0&&u<U&&v<V;
+}
+// Al sumar el noreste, los muebles quedan a la misma distancia de la entrada.
+const extend=(pieces,side)=>side==='n'?pieces.map(p=>({...p,u:p.u+deep})):pieces;
+// Antes las ampliaciones eran patios de 4 × 4. Los terrenos nuevos los contienen a los tres.
+function settle(pieces,plots){
+  const land=sides.slice(0,plots).join('');
+  if(!has(land,'n')||!Array.isArray(pieces))return {land,layout:pieces};
+  const moved=extend(pieces,'n');
+  return {land,layout:moved.every(p=>inside(p,land))?moved:pieces};
 }
 const key=p=>p.u*32+p.v;
 const rug=p=>!!catalog.get(p.k)?.rug;
@@ -40,15 +55,15 @@ function base(){
   }
   return pieces;
 }
-function search(start,blocked,plots){
+function search(start,blocked,land){
   const prev=new Map();
-  if(!inside(start,plots)||blocked.has(key(start)))return ()=>null;
+  if(!inside(start,land)||blocked.has(key(start)))return ()=>null;
   const q=[start];prev.set(key(start),null);
   for(let head=0;head<q.length;head++){
     const cell=q[head];
     for(let r=0;r<4;r++){
       const p=step(cell,r),i=key(p);
-      if(inside(p,plots)&&!blocked.has(i)&&!prev.has(i)){q.push(p);prev.set(i,cell)}
+      if(inside(p,land)&&!blocked.has(i)&&!prev.has(i)){q.push(p);prev.set(i,cell)}
     }
   }
   // Busca la casilla alcanzable más cercana al mueble sin cruzar esquinas.
@@ -56,7 +71,7 @@ function search(start,blocked,plots){
     let best=null;
     for(let r=0;r<4;r++){
       let z=step(p,r);
-      if(!inside(z,plots)||!prev.has(key(z)))continue;
+      if(!inside(z,land)||!prev.has(key(z)))continue;
       const path=[];
       while(z){path.push(center(z));z=prev.get(key(z))}
       if(!best||path.length<best.length)best=path.reverse();
@@ -64,12 +79,13 @@ function search(start,blocked,plots){
     return best;
   };
 }
-function plan(pieces,plots=0){
+function plan(pieces,land=''){
+  const {U}=size(land),door=entry(land),handoff=pass+U-10,street=[U+.86,door.v+.5];
   const solids=new Map(),mats=new Map(),problems=[];
   let error='';
   for(const p of pieces){
     const layer=rug(p)?mats:solids;
-    if(!inside(p,plots))error='Mantené los muebles dentro del salón.';
+    if(!inside(p,land))error='Mantené los muebles dentro del salón.';
     else if(layer.has(key(p)))error='Esa baldosa ya está ocupada.';
     layer.set(key(p),p);
   }
@@ -77,16 +93,16 @@ function plan(pieces,plots=0){
   const blocked=new Set(solids.keys());
   let pickup=null,waiter=()=>null,reached=-1;
   // Si un mueble encierra ese lugar, sirve el siguiente que llegue a más mesas.
-  for(const u of Array.from({length:10},(_,i)=>i).sort((a,b)=>Math.abs(a-pass)-Math.abs(b-pass))){
+  for(const u of Array.from({length:U},(_,i)=>i).sort((a,b)=>Math.abs(a-handoff)-Math.abs(b-handoff))){
     const spot={u,v:0};
     if(blocked.has(key(spot)))continue;
-    const route=search(spot,blocked,plots),n=placed.filter(route).length;
+    const route=search(spot,blocked,land),n=placed.filter(route).length;
     if(n>reached){pickup=spot;waiter=route;reached=n}
     if(n===placed.length)break;
   }
   if(solids.has(key(door)))error='Dejá la entrada libre.';
   else if(!pickup)error='Dejá un lugar libre contra la barra de la cocina.';
-  const guests=search(door,blocked,plots);
+  const guests=search(door,blocked,land);
   const tables=placed.map(t=>{
     const chairs=pieces.filter(p=>p.k==='chair'&&rotation(p,t)===p.r);
     const arrive=chairs.map(p=>({chair:p,steps:guests(p)})).filter(c=>c.steps).sort((a,b)=>a.steps.length-b.steps.length);
@@ -135,8 +151,8 @@ function legacy(count=4){
 // Los planos anteriores tenían una isla de despacho en el salón. Sus módulos
 // vuelven al inventario y se libera un lugar contra la cocina.
 const modules=['hob','counter','till','pastry','coffee'];
-function clearIsland(pieces,plots=0){
-  if(!Array.isArray(pieces)||pieces.some(p=>!p||!inside(p,plots))||pieces.filter(p=>p.k==='hob').length!==1)return pieces;
+function clearIsland(pieces,land=''){
+  if(!Array.isArray(pieces)||pieces.some(p=>!p||!inside(p,land))||pieces.filter(p=>p.k==='hob').length!==1)return pieces;
   const cells=pieces.map(p=>key(p)+(rug(p)?'r':''));
   if(new Set(cells).size!==cells.length)return pieces;
   const island=new Set([pieces.find(p=>p.k==='hob')]);
@@ -147,18 +163,19 @@ function clearIsland(pieces,plots=0){
   const wall=rest.filter(p=>p.v===0&&!rug(p)&&!['table','chair'].includes(p.k)).sort((a,b)=>Math.abs(a.u-pass)-Math.abs(b.u-pass));
   let best=null,most=-1;
   for(const next of [rest,...wall.map(q=>rest.filter(p=>p!==q))]){
-    const test=plan(next,plots);
+    const test=plan(next,land);
     if(!test.error&&test.live.length>most){best=next;most=test.live.length}
   }
   if(best)return best;
   const basic=rest.filter(p=>['table','chair'].includes(p.k));
-  return plan(basic,plots).error?initial():basic;
+  return plan(basic,land).error?initial():basic;
 }
-function validate(pieces,capacity,unlocked,plots=0){
-  if(!Array.isArray(pieces)||pieces.length>2*(100+16*plots))return false;
+function validate(pieces,capacity,unlocked,land=''){
+  const {U,V}=size(land);
+  if(!Array.isArray(pieces)||pieces.length>2*U*V)return false;
   const ids=new Set();
   for(const p of pieces){
-    if(!p||!inside(p,plots)||!Number.isInteger(p.r)||p.r<0||p.r>3||!Number.isInteger(p.s)||p.s<0||p.s>2)return false;
+    if(!p||!inside(p,land)||!Number.isInteger(p.r)||p.r<0||p.r>3||!Number.isInteger(p.s)||p.s<0||p.s>2)return false;
     if(!Object.hasOwn(names,p.k)){
       const item=catalog.get(p.k);
       if(!item||lucky(p.k)||item.price&&!unlocked.includes(p.k))return false;
@@ -168,7 +185,7 @@ function validate(pieces,capacity,unlocked,plots=0){
       ids.add(p.n);
     }
   }
-  return !plan(pieces,plots).error;
+  return !plan(pieces,land).error;
 }
 function metrics(p,speed,duration,help,wait=MigaBalance.arrivalWait){
   // Un mozo carga el plato, recorre el camino de ida y vuelve por el mismo pasillo.
@@ -177,6 +194,6 @@ function metrics(p,speed,duration,help,wait=MigaBalance.arrivalWait){
   const demand=p.live.length*60/cycle,delivery=(1+help)*60/roundTrip;
   return {roundTrip,plates:Math.min(demand,delivery),bottleneck:demand>delivery?'Mozos':'Mesas'};
 }
-globalThis.MigaLayout={initial,legacy,extensions,plan,validate,clearIsland,lucky,clearLucky,addTable,catalog,names,door,center,key,rug,step,make,inside,rotation,metrics};
+globalThis.MigaLayout={initial,legacy,sides,size,validLand,entry,extend,settle,pass,plan,validate,clearIsland,lucky,clearLucky,addTable,catalog,names,door,center,key,rug,step,make,inside,rotation,metrics};
 })();
 

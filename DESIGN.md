@@ -198,6 +198,17 @@ node tools/sprite.cjs assets/referencia/arbol-original.jpeg assets/sprites/escen
 
   - El ícono del celular lleva el fondo lleno y la cara dentro del círculo, porque cada teléfono lo recorta distinto.
   - La imagen para compartir necesita una dirección completa. Hoy apunta al repositorio: si publicás el juego en otro lado, cambiala en `og:image`.
+- **Estaciones y clima:** `src/core/climate.js` los saca del reloj de la partida: cuatro días por estación, y cada lluvia o nevada dura parte de una jornada. Son solo visuales. **Por ahora solo se usa la primavera.** Para sumar otra, agregala a `active`, en ese archivo.
+
+  - No hace falta un dibujo por estación. `leaves`, en `src/art/art.js`, cambia el tono del follaje, y `cover`, en `src/art/sprites.js`, apoya la nieve debajo de cada contorno. Por eso los dibujos nuevos del exterior necesitan un contorno oscuro y continuo.
+  - Los cipreses quedan verdes en otoño, para que haya contraste.
+  - La lluvia y la nieve no entran al local: `outdoors` recorta la silueta.
+  - Cada estación tiene su objeto en la esquina: heladero, hojas o gato de nieve. En primavera queda libre.
+- **Calle:** hay una sola y pasa por la entrada, a la izquierda. El puesto, el paraguas y los objetos de estación están en `assets/sprites/calle/`, apoyados al 96 % del alto. Los dibuja `src/art/street.js`, donde también caminan los vecinos, que son los mismos doce clientes. El puesto mide el doble que un gatito. La bici y los pajaritos de la lámina no se usan.
+- **Luz de las ventanas:** `sunlight` proyecta en el piso cada paño de vidrio de `ventana.png`, con las medidas de `panes`. La luz tiene el ancho del vidrio y respeta los travesaños. Si cambiás la imagen, volvé a medir los paños.
+- **Terrenos:** los otros tres lados son pasto y árboles que se pueden comprar. `MigaLayout.size` da las medidas del local, y `art.js` las guarda en `U` (de las ventanas a la calle) y `V` (de la cocina al frente). No escribas 10 ni 630 en un dibujo nuevo: usá esas medidas. El origen siempre es la esquina del fondo del salón. No llevan carteles fijos: en Salón → Ampliar el local, las paredes bajan a un murete, `parcels` marca los terrenos en verde sobre el suelo y la interfaz pone un cartel flotante con el precio sobre cada uno. El local está a ras del suelo: solo asoma un umbral de 5 unidades, sin tarima. La calle empieza en `U + road`, justo en ese borde, sin taparse ni dejar pasto en el medio. Lo que va afuera se apoya en altura 0.
+
+  Las guías son [calle.png](assets/referencia/laminas/calle.png) y [estaciones.png](assets/referencia/laminas/estaciones.png), y las láminas originales, [lamina-calle.jpeg](assets/originales/lamina-calle.jpeg) y [lamina-estaciones.jpeg](assets/originales/lamina-estaciones.jpeg).
 - **Vereda y pasto:** las seis losas están en `assets/sprites/pisos/losas.png`, en tres columnas y dos filas, vistas desde arriba y recortadas por dentro del contorno. `pavement` las reparte y pinta la junta y el canto. Pedilas de tonos muy parecidos, para que la vereda no compita con el salón.
 
   - Las matas, las flores, el trébol y las piedritas están en `assets/sprites/escenario/` y se listan en `tufts`, con su alto. No llevan contorno abajo, para fundirse con el pasto.
@@ -287,5 +298,6 @@ El juego usa **una imagen fija** por objeto. Antes de cambiar estas piezas hay q
 7. **Gatos,** por partes, para que se muevan. Coco, Tito, Olivia, Lola y los doce clientes (listo).
 8. **Minijuegos:** los ocho (listo).
 9. **Íconos:** los dieciocho ilustrados, la moneda, los globos de pedido, la flecha de mejoras, el ícono del celular y la imagen para compartir (listo).
+10. **Estaciones, clima y calle** (listo).
 
 Terminá un grupo completo antes de pasar al siguiente, para que no convivan dos estilos en la misma zona.

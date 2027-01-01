@@ -8,10 +8,10 @@ const guests=G.map(g=>g.name);
 const blocks = ['Almagro','Caballito','San Telmo','Chacarita','Palermo','La Boca','Recoleta','Belgrano'];
 const dayLength=300;
 function fresh(){
-  const s={version:5, xp:0, layout:L.initial(), name:'Miga', floor:0, cloth:0, lamps:0, theme:0,
+  const s={version:6, xp:0, layout:L.initial(), name:'Miga', floor:0, cloth:0, lamps:0, theme:0,
     dishIds:D.map(d=>d.id),guestIds:G.map(g=>g.id),mastery:D.map(()=>0),practice:D.map(()=>0),
     cash:125, earned:0, served:0, stars:0, recipes:D.map(d=>+(d.cost===0&&d.level===1)),
-    waiter:0, chef:0, cashier:0, cook:0, run:0, help:0, jar:0, dough:0, oven:0, coffee:0, plots:0, touch:0, tips:0, rush:0, charge:24,
+    waiter:0, chef:0, cashier:0, cook:0, run:0, help:0, jar:0, dough:0, oven:0, coffee:0, plots:0, land:'', touch:0, tips:0, rush:0, charge:24,
     fever:0, known:G.map(()=>0), sold:D.map(()=>0),
     job:0,clock:30,special:'',featured:0,music:true,sfx:true,less:false,savedAt:Date.now()};
   s.featured=s.recipes.findIndex(Boolean);
@@ -26,7 +26,7 @@ function parseSave(raw){
   if(typeof raw!=='string'||raw.length>262144)return null;
   let data;
   try{data=JSON.parse(raw)}catch{return null}
-  if(![1,2,3,4,5].includes(data?.version)||!Array.isArray(data.recipes)||!Number.isSafeInteger(data.cash))return null;
+  if(![1,2,3,4,5,6].includes(data?.version)||!Array.isArray(data.recipes)||!Number.isSafeInteger(data.cash))return null;
   const s=fresh(),old=data.version===1;
   for(const k of Object.keys(s)){
     if(!Object.hasOwn(data,k)||['version','layout','stock'].includes(k)||Array.isArray(s[k]))continue;
@@ -59,17 +59,20 @@ function parseSave(raw){
   for(const k in upgrades)if(s[k]>upgrades[k][1].length)return null;
   if(!s.recipes[s.featured]||s.recipes.some(n=>n>dishCap)||s.mastery.some(n=>n>5)||
     s.job>errands.length||s.charge>100||s.fever>20)return null;
+  if(data.version<6)s.land=L.settle(null,s.plots).land;
+  if(!L.validLand(s.land)||s.land.length!==s.plots)return null;
   if(old){
     if(!I.migrate(s,data))return null;
   }else{
     s.layout=L.clearLucky(data.layout);s.stock=data.stock;
     if(data.version<5){
       // La isla de despacho dejó de ser un mueble.
-      s.layout=L.clearIsland(s.layout,s.plots);
+      s.layout=L.clearIsland(s.layout,s.land);
       if(s.stock&&typeof s.stock==='object'&&s.stock.hob===1){s.stock={...s.stock};delete s.stock.hob}
     }
   }
-  if(!I.validStock(s.stock)||!I.canPlace(s,s.stock,s.plots))return null;
+  if(data.version<6)s.layout=L.settle(s.layout,s.plots).layout;
+  if(!I.validStock(s.stock)||!I.canPlace(s,s.stock,s.land))return null;
   s.layout=s.layout.map(({k,u,v,r,s,n})=>k==='table'?{k,u,v,r,s,n}:{k,u,v,r,s});
   if(data.version===2){
     if(!Number.isSafeInteger(data.best)||data.best<0)return null;
@@ -128,7 +131,7 @@ class Game {
   }
   setup(keep=false){
     const s=this.s,old=keep?this.seats:[];
-    this.plan=L.plan(s.layout,s.plots);
+    this.plan=L.plan(s.layout,s.land);
     const occupied=new Set(this.plan.live.map(p=>p.n));
     for(const a of old)if(!occupied.has(a.i)){s.cash+=a.tip;s.earned+=a.tip;}
     this.staff=Array.from({length:s.waiter?1+s.help:0},()=>this.waiter());
@@ -162,7 +165,7 @@ class Game {
   }
   remodel(draft){
     const s=this.s,before=this.fame;
-    if(!I.canPlace(draft,s.stock,s.plots))return false;
+    if(!I.canPlace(draft,s.stock,s.land))return false;
     const {name,layout,floor,cloth,lamps,theme}=draft;
     Object.assign(s,{name:name.trim(),layout:layout.map(p=>({...p})),floor,cloth,lamps,theme});
     this.setup(true);this.save();
@@ -238,6 +241,9 @@ class Game {
   missing(k){return needs[k]&&!this.s[needs[k]]?needs[k]:'';}
   buy(k,i=0){
     const s=this.s,cost=this.cost(k,i);
+    // Cada terreno se elige por su lado. El precio depende de cuántos ya compraste.
+    const side=k!=='plots'?'':L.sides.includes(i)?i:L.sides.find(n=>!s.land.includes(n));
+    if(side&&s.land.includes(side))return false;
     if(this.missing(k)||cost===null||cost>s.cash||this.level<this.required(k,i))return false;
     s.cash-=cost;
     if(k==='dish')s.recipes[i]++;
@@ -248,7 +254,7 @@ class Game {
       if(k==='cook')this.seats.filter(a=>a.phase==='cook').forEach(a=>{a.timer*= (1+s.cook*.11)/(1+(s.cook+1)*.11);});
       if(stations[k])for(const a of this.seats)if(a.phase==='cook'&&this.station(a.dish)===k)a.timer*=(1+s[k]*equipment.speed)/(1+(s[k]+1)*equipment.speed);
       s[k]++;
-      if(k==='plots')this.setup(true);
+      if(side){s.land+=side;s.layout=L.extend(s.layout,side);this.setup(true);}
     }
     this.save();this.emit('buy',{k,i});return true;
   }
@@ -278,8 +284,8 @@ class Game {
     this.s.cash>=openingCost && this.s.served>=MigaBalance.openingPlates;}
   move(){
     if(!this.canMove)return false;
-    const {layout,stock,plots,xp,stars,known,theme,music,sfx,less,job,clock,name,floor,cloth,lamps,mastery,practice,waiter,chef,cashier,dough,oven,coffee}=this.s;
-    this.s={...fresh(),layout,stock,plots,xp,stars:stars+1,known,theme,music,sfx,less,clock,name,floor,cloth,lamps,mastery,practice,waiter,chef,cashier,dough,oven,coffee,job:job===errands.length-1?job:0};
+    const {layout,stock,plots,land,xp,stars,known,theme,music,sfx,less,job,clock,name,floor,cloth,lamps,mastery,practice,waiter,chef,cashier,dough,oven,coffee}=this.s;
+    this.s={...fresh(),layout,stock,plots,land,xp,stars:stars+1,known,theme,music,sfx,less,clock,name,floor,cloth,lamps,mastery,practice,waiter,chef,cashier,dough,oven,coffee,job:job===errands.length-1?job:0};
     if(this.day%3===0)this.s.special='';
     this.combo=0;this.streak=0;this.setup();this.save(); this.emit('moved',{});return true;
   }

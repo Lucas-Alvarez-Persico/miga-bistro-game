@@ -147,10 +147,10 @@ function piece(c,p,x,y,opt={}){
 }
 // Cambia el matiz del follaje y conserva la madera, las frutas y las flores.
 const tinted=new Map();
-function tint(img,name,tone){
-  const id=name+tone;
+function tint(img,name,tone,snow=0){
+  const id=name+tone+snow;
   if(tinted.has(id))return tinted.get(id);
-  const [from,range,to,spread,strength]=tone;
+  const [from,range,to,spread,strength,lift=0]=tone||[0,-1,0,0,0];
   const copy=document.createElement('canvas');
   copy.width=img.naturalWidth;copy.height=img.naturalHeight;
   const p=copy.getContext('2d',{willReadFrequently:true});p.drawImage(img,0,0);
@@ -162,21 +162,41 @@ function tint(img,name,tone){
     const off=((hue-from)%360+540)%360-180;
     if(Math.abs(off)>range)continue;
     // Mantiene la luminosidad de cada tono para no perder luz, sombra ni contorno.
-    const h=(to+off*spread+360)%360/60,mid=(max+min)/2,k=Math.min(span/2*strength,mid,255-mid);
+    const h=(to+off*spread+360)%360/60,mid=(max+min)/2*(1+lift),k=Math.min(span/2*strength,mid,255-mid);
     const x=k*(1-Math.abs(h%2-1)*2);
     const [R,G,B]=[[k,x,-k],[x,k,-k],[-k,k,x],[-k,x,k],[x,-k,k],[k,-k,x]][Math.floor(h)%6];
     d[i]=mid+R;d[i+1]=mid+G;d[i+2]=mid+B;
   }
+  if(snow)cover(d,copy.width,copy.height,snow);
   p.putImageData(pixels,0,0);tinted.set(id,copy);
   return copy;
 }
+// Nieve: una capa despareja debajo de cada contorno que mira para arriba.
+// Con 1 cubre cada copa y deja la madera; con 2, solo lo que está más arriba.
+function cover(d,w,h,mode){
+  const deep=h*(mode===2?.055:.062),line=i=>d[i+3]<128||d[i]*.3+d[i+1]*.59+d[i+2]*.11<82;
+  for(let x=0;x<w;x++){
+    const most=deep*(.8+.34*Math.sin(x*.055+h)+.22*Math.sin(x*.131));
+    let run=0,first=false;
+    for(let y=0;y<h;y++){
+      const i=(y*w+x)*4;
+      if(line(i)){if(run>2&&mode===2)first=true;run=0;continue}
+      if(first)break;
+      run++;
+      const wood=d[i]>d[i+1]*1.18&&d[i+1]>d[i+2]*1.15&&d[i]<215;
+      if(run>most||mode===1&&wood)continue;
+      const [r,g,b]=run>most-h*.011?[190,211,230]:[246,250,254];
+      d[i]=r;d[i+1]=g;d[i+2]=b;
+    }
+  }
+}
 // Paisaje. El punto de apoyo queda al 96 % del alto del lienzo.
-function scene(c,name,h,flip,tone){
-  const img=bitmaps.get('assets/sprites/escenario/'+name+'.png');
+function scene(c,name,h,flip,tone,snow){
+  const img=bitmaps.get('assets/sprites/'+(name.startsWith('../')?name.slice(3):'escenario/'+name)+'.png');
   if(!img?.naturalWidth)return;
   const w=h*img.naturalWidth/img.naturalHeight;
   c.save();c.imageSmoothingQuality='high';if(flip)c.scale(-1,1);
-  c.drawImage(tone?tint(img,name,tone):img,-w/2,-.96*h,w,h);c.restore();
+  c.drawImage(tone||snow?tint(img,name,tone,snow):img,-w/2,-.96*h,w,h);c.restore();
 }
 // Equipos de la cocina. El punto de apoyo queda a 5/6 del alto, como en los muebles.
 const gearPath=name=>'assets/sprites/cocina/'+name+'.png';
@@ -219,6 +239,8 @@ function prop(name){
   const img=bitmaps.get('assets/sprites/minijuegos/'+name+'.png');
   return img?.naturalWidth?img:null;
 }
+// El mismo ícono del lienzo, como imagen para la interfaz.
+const picture=name=>{const img=bitmaps.get('assets/sprites/iconos/'+name+'.png');return img?'<img class="ico" alt="" src="'+img.src+'">':''};
 // Un ícono centrado en el punto. size es su lado.
 function badge(c,name,x,y,size){
   const img=bitmaps.get('assets/sprites/iconos/'+name+'.png');
@@ -244,5 +266,5 @@ function puppet(name){
   draw.happy=troupe[name].includes('feliz');
   puppets.set(name,draw);return draw;
 }
-globalThis.MigaSprites={piece,scene,backrest,hang,pave,lay,part,prop,badge,gear,hasGear,puppet,ready};
+globalThis.MigaSprites={piece,scene,backrest,hang,pave,lay,part,prop,picture,badge,gear,hasGear,puppet,ready};
 })();

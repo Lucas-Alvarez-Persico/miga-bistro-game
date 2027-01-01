@@ -48,9 +48,9 @@ for (const seat of finalPlan.live) {
 }
 const decor = [...items.values()].filter(i => i.kind !== 'furniture' && i.price > 0)
   .sort((a, b) => a.price - b.price);
-const bounds = 4 + Math.max(...L.extensions.flat());
+const bounds = L.size(L.sides.join(''));
 const cells = [];
-for (let u = 0; u < bounds; u++) for (let v = 0; v < bounds; v++) cells.push({u,v});
+for (let u = 0; u < bounds.U; u++) for (let v = 0; v < bounds.V; v++) cells.push({u,v});
 
 function nextDecor(game) {
   const {s} = game, fame = I.fame(s), luck = I.luck(s.stock);
@@ -72,7 +72,7 @@ function place(game, item) {
     draft[item.id.slice(0,-1)] = Number(item.id.slice(-1));
   } else {
     const layer = item.rug ? game.plan.mats : game.plan.solids;
-    const free = cells.find(p => L.inside(p, draft.plots) && !layer.has(L.key(p)) &&
+    const free = cells.find(p => L.inside(p, draft.land) && !layer.has(L.key(p)) &&
       (item.rug || !passages.has(L.key(p))));
     if (!free) return false;
     draft.layout = [...draft.layout, L.make(item.id, free.u, free.v)];
@@ -112,7 +112,7 @@ function shop(game) {
       if (pair && s.stock.table < game.level + 1) {
         offer(items.get('table').price + items.get('chair').price, () =>
           game.purchase('table') && game.purchase('chair') &&
-          game.remodel({...s, layout:[...s.layout, ...pair]}));
+          game.remodel({...s, layout:[...s.layout, ...(s.land.includes('n') ? L.extend(pair, 'n') : pair)]}));
       }
       const item = nextDecor(game);
       if (item) offer(item.price, () => place(game, item));
@@ -135,7 +135,7 @@ function simulate(profile, seed) {
       arrivals[payload.level] = Math.round(game.t);
       const s = game.s;
       checkpoints.push({Tiempo:duration(Math.round(game.t)), Nivel:payload.level, Clientes:game.xp, Fama:game.fame, Llegadas:+game.arrivals.toFixed(2),
-        Mesas:game.seats.length, Ampliaciones:s.plots, Objetos:s.layout.length,
+        Mesas:game.seats.length, Terrenos:s.plots, Objetos:s.layout.length,
         Mejoras:s.recipes.join('/'), Ventas:s.served, Ganancias:s.earned});
     }
   });

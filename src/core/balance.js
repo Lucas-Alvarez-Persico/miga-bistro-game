@@ -42,7 +42,7 @@
     dough: ['Masas', [260, 7_500, 95_000], [2, 4, 6]],
     oven: ['Horno', [450, 12_000, 140_000], [3, 5, 7]],
     coffee: ['Cafetería', [320, 9_000, 110_000], [2, 4, 6]],
-    plots: ['Ampliación de 4 × 4', [3_200, 48_000, 310_000], [3, 5, 7]]
+    plots: ['Terreno', [3_200, 48_000, 310_000], [3, 5, 7]]
   };
 
   // Las ganancias crecen por escalones. Llegar al próximo múltiplo de
@@ -88,7 +88,7 @@
     ['Activá 20 horas pico', 'rush', 20, 12_000, 'Ayudá a tu equipo y usá la campana cada vez que esté lista.'],
     ['Aprendé la milanesa', 'mila', 1, 35_000, 'Buscá la milanesa napolitana en la Carta.'],
     ['Aprendé la Torta Miga', 'cake', 1, 90_000, 'Desbloqueá la última receta en la Carta.'],
-    ['Agrandá el salón', 'plots', 3, 165_000, 'Comprá las tres ampliaciones desde Salón.'],
+    ['Agrandá el salón', 'plots', 3, 165_000, 'Comprá los tres terrenos que rodean el local.'],
     ['Conseguí una estrella', 'stars', 1, 550, 'Abrí tu próximo bistró desde Barrio.']
   ];
   globalThis.MigaBalance = {

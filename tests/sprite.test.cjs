@@ -201,6 +201,15 @@ test('La página trae el ícono del celular y la imagen para compartir', () => {
   assert.ok(fs.statSync(path.join(root, 'assets/app', path.basename(shared))).size < 400000);
 });
 
+test('La calle tiene sus dibujos', () => {
+  const root = path.join(__dirname, '..'), {images} = buildCatalog();
+  const source = fs.readFileSync(path.join(root, 'src/art/street.js'), 'utf8');
+  for (const name of ['puesto', 'heladero', 'hojas', 'gato-de-nieve', 'paraguas']) {
+    assert.ok(source.includes("'" + name + "'"), name + ' no se dibuja');
+    assert.ok(images['assets/sprites/calle/' + name + '.png'], name + ' no está en el catálogo');
+  }
+});
+
 test('Los globos de pedido y las insignias existen', () => {
   const root = path.join(__dirname, '..'), {images} = buildCatalog();
   const art = fs.readFileSync(path.join(root, 'src/art/art.js'), 'utf8');

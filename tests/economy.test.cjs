@@ -127,7 +127,7 @@ test('Las partidas anteriores conservan el nivel, el avance y todos sus gatos de
   for (const [i, best] of old.entries()) {
     const s = parseSave(save(best));
     assert.equal(s.xp, levels[i]);
-    assert.equal(s.version, 5);
+    assert.equal(s.version, 6);
     assert.ok(new Game(s).auto);
     assert.equal(s.stock.suerte, 3);
     assert.ok(!s.layout.some(p => p.k === 'suerte'));

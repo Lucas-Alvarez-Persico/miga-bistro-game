@@ -68,10 +68,10 @@ function validStock(stock){
       n<=(id==='suerte'?148:cap(id)))&&
     finishes.every(k=>stock[k+0]===1);
 }
-function canPlace(draft,stock,plots){
+function canPlace(draft,stock,land){
   if(!draft||typeof draft.name!=='string'||!draft.name.trim()||draft.name.length>10||
     !finishes.every(k=>Number.isInteger(draft[k])&&items.get(k+draft[k])?.kind==='finish'&&stock[k+draft[k]]===1)||
-    !L.validate(draft.layout,stock.table||0,Object.keys(stock),plots))return false;
+    !L.validate(draft.layout,stock.table||0,Object.keys(stock),land))return false;
   return Object.entries(placed(draft)).every(([id,n])=>stock[id]>=n);
 }
 function migrate(s,data){
@@ -96,7 +96,7 @@ function migrate(s,data){
     for(const [id,n] of Object.entries(source))stock[id]=Math.max(n,stock[id]||0);
   }
   delete stock.hob;
-  s.layout=layout;s.stock=stock;s.plots=0;
+  s.layout=layout;s.stock=stock;s.plots=0;s.land='';
   const previous=[0,14,100,425,1475,3350,6350,10600].filter(x=>s.served*(1+.25*Math.min(s.stars,8))>=x).length;
   s.xp=convert(Math.max(oldPoints(original),oldLevels[previous-1]));
   return true;
